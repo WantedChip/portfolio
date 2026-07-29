@@ -22,7 +22,6 @@ export function CalibrationModal() {
   const { calibrated, calibrate } = useSiteMode();
   const fullBtnRef = useRef<HTMLButtonElement>(null);
   const calmBtnRef = useRef<HTMLButtonElement>(null);
-  const modalRef = useRef<HTMLDivElement>(null);
   const { play: playConfirm } = useSound("/audio/calibrate-confirm.mp3");
 
   // Focus the first button when modal opens
@@ -94,7 +93,6 @@ export function CalibrationModal() {
     >
       {/* Modal panel */}
       <div
-        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="calibration-title"
@@ -147,7 +145,7 @@ export function CalibrationModal() {
             ref={fullBtnRef}
             id="calibration-full"
             onClick={() => handleChoice("full")}
-            className="group flex-1 border px-6 py-5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="group flex-1 border px-6 py-5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:bg-amber/5"
             style={
               {
                 borderColor: "rgba(255, 180, 84, 0.35)",
@@ -156,18 +154,6 @@ export function CalibrationModal() {
                 "--tw-ring-offset-color": "var(--deep-navy)",
               } as React.CSSProperties
             }
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor =
-                "var(--phosphor-amber)";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "rgba(255, 180, 84, 0.06)";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor =
-                "rgba(255, 180, 84, 0.35)";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "transparent";
-            }}
           >
             <div
               className="mb-1 font-mono text-xs tracking-widest uppercase"
@@ -188,7 +174,7 @@ export function CalibrationModal() {
             ref={calmBtnRef}
             id="calibration-calm"
             onClick={() => handleChoice("calm")}
-            className="group flex-1 border px-6 py-5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="group flex-1 border px-6 py-5 text-left transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:bg-text-muted/5"
             style={
               {
                 borderColor: "rgba(136, 144, 166, 0.3)",
@@ -197,18 +183,6 @@ export function CalibrationModal() {
                 "--tw-ring-offset-color": "var(--deep-navy)",
               } as React.CSSProperties
             }
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor =
-                "var(--text-muted)";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "rgba(136, 144, 166, 0.06)";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor =
-                "rgba(136, 144, 166, 0.3)";
-              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                "transparent";
-            }}
           >
             <div
               className="mb-1 font-mono text-xs tracking-widest uppercase"

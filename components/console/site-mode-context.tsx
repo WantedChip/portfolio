@@ -67,7 +67,8 @@ export function SiteModeProvider({ children }: { children: ReactNode }) {
     ).matches;
 
     if (prefersReduced) {
-      // Force calm, skip modal entirely — respect the user's OS decision
+      // Force calm, skip modal entirely — respect the user's OS decision.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setExperienceModeState("calm");
       setSoundEnabledState(false);
       setCalibratedState(true);

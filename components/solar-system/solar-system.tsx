@@ -31,8 +31,10 @@ import {
   useState,
   useCallback,
   useMemo,
+  useLayoutEffect,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { InDriftBody } from "./bodies/in-drift-body";
 import { NebulaBody } from "./bodies/nebula-body";
@@ -109,6 +111,7 @@ interface SolarSystemProps {
 
 export function SolarSystem({ projects }: SolarSystemProps) {
   const { experienceMode } = useSiteMode();
+  const router = useRouter();
   const isCalm = experienceMode === "calm";
   const animRef = useRef<number | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
@@ -149,6 +152,9 @@ export function SolarSystem({ projects }: SolarSystemProps) {
   // ── RAF loop ─────────────────────────────────────────────────────────────
   const lastTimeRef = useRef<number | null>(null);
 
+  // Stable ref to current tick — avoids the useCallback self-reference hoisting issue
+  const tickRef = useRef<((now: number) => void) | null>(null);
+
   const tick = useCallback(
     (now: number) => {
       if (isCalm) {
@@ -171,10 +177,15 @@ export function SolarSystem({ projects }: SolarSystemProps) {
         return next;
       });
 
-      animRef.current = requestAnimationFrame(tick);
+      animRef.current = requestAnimationFrame((t) => tickRef.current?.(t));
     },
     [isCalm, orbitData],
   );
+
+  // Keep ref in sync with latest tick (useLayoutEffect: sync, before paint)
+  useLayoutEffect(() => {
+    tickRef.current = tick;
+  });
 
   useEffect(() => {
     if (!isCalm) {
@@ -262,7 +273,7 @@ export function SolarSystem({ projects }: SolarSystemProps) {
                 aria-label={`${project.title} — ${project.lifecycleStage}`}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
-                    window.location.href = `/projects/${project.slug}`;
+                    router.push(`/projects/${project.slug}`);
                   }
                 }}
               />

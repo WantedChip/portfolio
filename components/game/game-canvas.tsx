@@ -16,7 +16,7 @@
  * Halts requestAnimationFrame loop completely when paused or unmounted.
  */
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react";
 import { TouchControls } from "./touch-controls";
 import { GameState } from "./engine/types";
 import { initGameState, updateGameFrame } from "./engine/loop";
@@ -24,8 +24,6 @@ import { drawShip } from "./engine/ship";
 import { drawAsteroid } from "./engine/asteroid";
 import { useSound } from "@/lib/audio";
 
-const AMBER_VAR = "var(--phosphor-amber)";
-const GREEN_VAR = "var(--phosphor-green)";
 
 export function GameCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +57,10 @@ export function GameCanvas() {
   });
 
   const animFrameRef = useRef<number | null>(null);
+
+  // Ref to always-current togglePause — used by the keyboard handler closure
+  // which runs once on mount and would otherwise capture a stale undefined ref.
+  const togglePauseRef = useRef<(() => void) | null>(null);
 
   // Initialize GameState when canvas mounts
   useEffect(() => {
@@ -107,7 +109,7 @@ export function GameCanvas() {
         case "Escape":
         case "KeyP":
           e.preventDefault();
-          togglePause();
+          togglePauseRef.current?.();
           break;
       }
     };
@@ -139,8 +141,8 @@ export function GameCanvas() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   // Handle resizing dynamically
   useEffect(() => {
@@ -162,9 +164,15 @@ export function GameCanvas() {
   // Pause control function
   const togglePause = useCallback(() => {
     if (!gameState || gameState.gameOver) return;
-    gameState.paused = !gameState.paused;
+    // eslint-disable-next-line react-hooks/immutability
+    gameState.paused = !gameState.paused; // Intentional: gameState is an imperative loop object, not declarative state
     setIsPaused(gameState.paused);
   }, [gameState]);
+
+  // Keep the ref in sync so the one-time keyboard handler closure always calls current
+  useLayoutEffect(() => {
+    togglePauseRef.current = togglePause;
+  });
 
   // Reset/Restart Game
   const handleRestart = () => {

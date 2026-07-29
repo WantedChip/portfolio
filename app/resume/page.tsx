@@ -120,7 +120,7 @@ export default function ResumePage() {
                     {exp.role}
                   </span>
                   <span style={{ color: "var(--text-muted)", opacity: 0.6 }}>
-                    //
+                    {"//"}
                   </span>
                   <span style={{ color: "var(--text-muted)" }}>
                     {exp.company}
@@ -173,7 +173,7 @@ export default function ResumePage() {
                     {edu.degree}
                   </span>
                   <span style={{ color: "var(--text-muted)", opacity: 0.6 }}>
-                    //
+                    {"//"}
                   </span>
                   <span style={{ color: "var(--text-muted)" }}>
                     {edu.institution}
@@ -207,7 +207,7 @@ export default function ResumePage() {
               style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
             >
               <span style={{ color: "var(--phosphor-amber)" }} className="block mb-2">
-                // COGNITIVE_SOFTWARE
+                {"// COGNITIVE_SOFTWARE"}
               </span>
               <ul
                 className="space-y-1"
@@ -224,7 +224,7 @@ export default function ResumePage() {
               style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
             >
               <span style={{ color: "var(--phosphor-green)" }} className="block mb-2">
-                // EMBEDDED_PHYSICAL
+                {"// EMBEDDED_PHYSICAL"}
               </span>
               <ul
                 className="space-y-1"

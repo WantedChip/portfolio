@@ -25,7 +25,7 @@ export function InstrumentRow({ tool }: InstrumentRowProps) {
   return (
     <Link
       href={`/tools/${tool.slug}`}
-      className="group relative flex flex-col gap-4 border p-4 transition-all duration-150 md:flex-row md:items-center justify-between focus:outline-none focus-visible:ring-1"
+      className="group relative flex flex-col gap-4 border p-4 transition-all duration-150 md:flex-row md:items-center justify-between focus:outline-none focus-visible:ring-1 hover:bg-amber/[0.03] hover:border-amber/25"
       style={
         {
           backgroundColor: "rgba(11, 18, 38, 0.3)",
@@ -33,18 +33,6 @@ export function InstrumentRow({ tool }: InstrumentRowProps) {
           "--tw-ring-color": "var(--phosphor-amber)",
         } as React.CSSProperties
       }
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-          "rgba(255, 180, 84, 0.03)";
-        (e.currentTarget as HTMLAnchorElement).style.borderColor =
-          "rgba(255, 180, 84, 0.25)";
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-          "rgba(11, 18, 38, 0.3)";
-        (e.currentTarget as HTMLAnchorElement).style.borderColor =
-          "rgba(136, 144, 166, 0.12)";
-      }}
     >
       {/* Subtle telemetry status light on left */}
       <span

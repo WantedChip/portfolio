@@ -6,7 +6,7 @@ lifecycleStage: "remnant"
 summary: "Ast-aware structural difference analyzer for git histories. Superseded by newer LSP-based diff tool."
 techStack: ["Python", "Treesitter", "GitPython"]
 links:
-  repo: "https://github.com/soham/semantic-git-diff"
+  repo: "https://github.com/wantedchip/semantic-git-diff"
 tags: ["git", "ast", "diff", "archived"]
 ---
 

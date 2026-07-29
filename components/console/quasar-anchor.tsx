@@ -92,7 +92,6 @@ export function QuasarAnchor() {
         className="font-display text-base tracking-wide transition-opacity duration-200 group-hover:opacity-80"
         style={{ color: "var(--text-primary)" }}
       >
-        {/* Replace with your actual name in content population phase */}
         Soham
       </span>
     </Link>

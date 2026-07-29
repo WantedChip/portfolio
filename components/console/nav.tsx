@@ -79,15 +79,17 @@ export function Nav() {
 
   // Close when route changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     close();
   }, [pathname, close]);
 
   // Focus first nav link when panel opens
   useEffect(() => {
-    if (open) {
-      const first = panelRef.current?.querySelector<HTMLElement>("a");
-      setTimeout(() => first?.focus(), 60);
-    }
+    if (!open) return;
+    const id = setTimeout(() => {
+      panelRef.current?.querySelector<HTMLElement>("a")?.focus();
+    }, 60);
+    return () => clearTimeout(id);
   }, [open]);
 
   return (
@@ -185,7 +187,7 @@ export function Nav() {
                 key={href}
                 href={href}
                 tabIndex={open ? 0 : -1}
-                className="group flex items-center gap-4 px-4 py-3 transition-colors duration-150 focus:outline-none focus-visible:ring-1"
+                className="group flex items-center gap-4 px-4 py-3 transition-colors duration-150 focus:outline-none focus-visible:ring-1 hover:bg-amber/[0.04]"
                 style={
                   {
                     backgroundColor: isActive
@@ -195,17 +197,6 @@ export function Nav() {
                   } as React.CSSProperties
                 }
                 onClick={playBlip}
-                onMouseEnter={(e) => {
-                  playBlip();
-                  if (!isActive)
-                    (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-                      "rgba(255, 180, 84, 0.04)";
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive)
-                    (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-                      "transparent";
-                }}
               >
                 {/* Index code */}
                 <span

@@ -19,8 +19,6 @@ interface InDriftBodyProps {
 }
 
 export function InDriftBody({ x, y, size, seed }: InDriftBodyProps) {
-  const rand = useMemo(() => seededRandom(seed), [seed]);
-
   const dots = useMemo(() => {
     const r = seededRandom(seed);
     return Array.from({ length: 12 }, () => {
@@ -33,10 +31,7 @@ export function InDriftBody({ x, y, size, seed }: InDriftBodyProps) {
         opacity: Math.round((r() * 0.35 + 0.1) * 10000) / 10000,
       };
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, size]);
-
-  void rand; // consumed in dots generation above
 
   return (
     <g>

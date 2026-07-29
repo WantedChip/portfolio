@@ -65,7 +65,7 @@ export function PulseEntry({
       {/* Date metadata */}
       <div className="font-mono text-xs mb-2" style={{ color: "var(--text-muted)" }}>
         <span style={{ color: "var(--phosphor-green)" }}>[{formattedDate}]</span>
-        <span className="mx-2">//</span>
+        <span className="mx-2">{"//"}</span>
         <span>SYS_LOG_ENTRY</span>
       </div>
 

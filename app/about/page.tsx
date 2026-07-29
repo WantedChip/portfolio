@@ -136,7 +136,7 @@ export default function AboutPage() {
           </p>
           <div className="flex flex-wrap gap-x-6 gap-y-3 font-mono text-xs">
             <a
-              href="https://github.com/WantedChip"
+              href="https://github.com/wantedchip"
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "var(--phosphor-amber)" }}
@@ -145,7 +145,7 @@ export default function AboutPage() {
               → GITHUB // WANTEDCHIP
             </a>
             <a
-              href="https://linkedin.com/in/soham-ee"
+              href="https://www.linkedin.com/in/mishrasoham/"
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "var(--phosphor-green)" }}
@@ -154,7 +154,7 @@ export default function AboutPage() {
               → LINKEDIN
             </a>
             <a
-              href="https://x.com/soham-ee"
+              href="https://x.com/wantedchip007"
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "var(--phosphor-green)" }}

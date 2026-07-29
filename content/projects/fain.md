@@ -6,7 +6,7 @@ lifecycleStage: "active"
 summary: "Forensic AI intelligence network — threat detection and forensic analysis at machine speed."
 techStack: ["Python", "FastAPI", "React", "PostgreSQL", "Redis"]
 links:
-  repo: "https://github.com/soham/fain"
+  repo: "https://github.com/wantedchip/fain"
 startDate: "2024-01-15"
 featured: true
 tags: ["AI", "security", "forensics"]

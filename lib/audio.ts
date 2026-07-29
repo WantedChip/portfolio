@@ -25,11 +25,17 @@ import { useSiteMode } from "@/components/console/site-mode-context";
 // Web Audio API Context (instantiated on first user interaction)
 let audioCtx: AudioContext | null = null;
 
+// Vendor-prefixed AudioContext for Safari compatibility
+declare global {
+  interface Window {
+    webkitAudioContext: typeof AudioContext;
+  }
+}
+
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!audioCtx) {
-    audioCtx = new (window.AudioContext ||
-      (window as any).webkitAudioContext)();
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
   return audioCtx;
 }

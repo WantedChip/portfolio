@@ -6,7 +6,7 @@ lifecycleStage: "active"
 summary: "Model Context Protocol server for Kubernetes cluster debugging and runtime validation."
 techStack: ["TypeScript", "Node.js", "Kubernetes Client", "MCP SDK"]
 links:
-  repo: "https://github.com/soham/k8s-mcp-server"
+  repo: "https://github.com/wantedchip/k8s-mcp-server"
 tags: ["kubernetes", "mcp", "devops", "diagnostics"]
 ---
 

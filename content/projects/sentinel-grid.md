@@ -8,7 +8,7 @@ techStack: ["Python", "Go", "InfluxDB", "Grafana"]
 startDate: "2023-05-01"
 featured: false
 tags: ["security", "monitoring", "archived"]
-supersedes: ""
+
 ---
 
 SentinelGrid was an earlier distributed threat monitoring system. Superseded by FAIN — archived.

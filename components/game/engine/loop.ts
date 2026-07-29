@@ -6,7 +6,7 @@
  * level waves, and progressive difficulty scaling (frequency/speed increase).
  */
 
-import { GameState, Bullet, Asteroid } from "./types";
+import { GameState } from "./types";
 import { createShip, updateShip } from "./ship";
 import { createAsteroid, updateAsteroid, spawnAsteroidAtEdge } from "./asteroid";
 import { checkCollision, spawnExplosion } from "./collision";

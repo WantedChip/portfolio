@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     // Transmit email via Resend onboarding address
     await resend.emails.send({
       from: "onboarding@resend.dev",
-      to: "soham@example.com", // Owner destination coordinates
+      to: "sohammishra016@gmail.com", // Owner destination coordinates
       replyTo: email || undefined,
       subject: emailSubject,
       html: emailHtml,

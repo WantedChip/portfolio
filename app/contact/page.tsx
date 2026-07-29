@@ -94,24 +94,24 @@ export default function ContactPage() {
         <div className="space-y-6 font-mono text-xs text-text-muted">
           <div className="border p-4" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
             <span style={{ color: "var(--phosphor-amber)" }} className="block mb-2">
-              // EMAIL_UPLINK
+              {"// EMAIL_UPLINK"}
             </span>
             <a
-              href="mailto:soham@example.com"
+              href="mailto:sohammishra016@gmail.com"
               className="hover:opacity-85 font-semibold text-text-primary text-sm break-all"
             >
-              soham@example.com
+              sohammishra016@gmail.com
             </a>
           </div>
 
           <div className="border p-4" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
             <span style={{ color: "var(--phosphor-amber)" }} className="block mb-2">
-              // REGISTRY_PLATFORMS
+              {"// REGISTRY_PLATFORMS"}
             </span>
             <ul className="space-y-3">
               <li>
                 <a
-                  href="https://github.com/WantedChip"
+                  href="https://github.com/wantedchip"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: "var(--phosphor-green)" }}
@@ -122,24 +122,24 @@ export default function ContactPage() {
               </li>
               <li>
                 <a
-                  href="https://linkedin.com/in/soham-ee"
+                  href="https://www.linkedin.com/in/mishrasoham/"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: "var(--text-primary)" }}
                   className="hover:opacity-85 block"
                 >
-                  → LINKEDIN: soham-ee
+                  → LINKEDIN: mishrasoham
                 </a>
               </li>
               <li>
                 <a
-                  href="https://x.com/soham-ee"
+                  href="https://x.com/wantedchip007"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: "var(--text-primary)" }}
                   className="hover:opacity-85 block"
                 >
-                  → X_PLATFORM: @soham-ee
+                  → X_PLATFORM: @wantedchip007
                 </a>
               </li>
             </ul>

@@ -6,7 +6,7 @@ lifecycleStage: "forming"
 summary: "Merged event pipeline and semantic issue router routing telemetry payloads to active agent instances."
 techStack: ["Python", "FastAPI", "Kafka", "Qdrant"]
 links:
-  repo: "https://github.com/soham/agentic-pipeline"
+  repo: "https://github.com/wantedchip/agentic-pipeline"
 tags: ["data-pipeline", "agent-routing", "telemetry"]
 ---
 

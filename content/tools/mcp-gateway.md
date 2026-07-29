@@ -6,7 +6,7 @@ lifecycleStage: "forming"
 summary: "High-performance routing gateway and security proxy for multi-server Model Context Protocol environments."
 techStack: ["Go", "gRPC", "Docker", "Envoy"]
 links:
-  repo: "https://github.com/soham/mcp-gateway"
+  repo: "https://github.com/wantedchip/mcp-gateway"
 tags: ["mcp", "gateway", "proxy", "security"]
 ---
 

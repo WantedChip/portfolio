@@ -6,7 +6,7 @@ lifecycleStage: "forming"
 summary: "Input validation and injection defense pipeline for agentic LLM integrations."
 techStack: ["Rust", "Wasm", "Python binding"]
 links:
-  repo: "https://github.com/soham/prompt-guard"
+  repo: "https://github.com/wantedchip/prompt-guard"
 tags: ["security", "injection", "agentic-safety"]
 ---
 

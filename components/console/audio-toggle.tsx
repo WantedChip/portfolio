@@ -30,7 +30,7 @@ export function AudioToggle() {
       aria-label={label}
       aria-pressed={soundEnabled}
       title={label}
-      className="fixed bottom-6 right-6 z-40 flex h-9 w-9 items-center justify-center border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="fixed bottom-6 right-6 z-40 flex h-9 w-9 items-center justify-center border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
       style={
         {
           backgroundColor: "var(--deep-navy)",
@@ -41,15 +41,6 @@ export function AudioToggle() {
           "--tw-ring-offset-color": "var(--void-black)",
         } as React.CSSProperties
       }
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.borderColor =
-          "var(--phosphor-amber)";
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.borderColor = soundEnabled
-          ? "rgba(255, 180, 84, 0.4)"
-          : "rgba(136, 144, 166, 0.3)";
-      }}
     >
       {soundEnabled ? (
         /* Sound ON icon */
