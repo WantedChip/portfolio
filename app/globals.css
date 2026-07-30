@@ -109,10 +109,7 @@ code, kbd, samp, pre {
    that stops them if the OS setting is enabled.
    ========================================================= */
 
-@keyframes orbit-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50%       { opacity: 0.4; transform: scale(0.7); }
-}
+/* Phase 11: @keyframes orbit-pulse removed — replaced by GSAP tween in pulse-entry.tsx */
 
 @keyframes cursor-blink {
   0%, 100% { opacity: 1; }
@@ -127,11 +124,5 @@ code, kbd, samp, pre {
   opacity: 0.6;
 }
 
-/* ── Phase 4 Animations ── */
-
-/* FormingBody accretion particle pulse */
-@keyframes forming-pulse {
-  0%, 100% { opacity: 0.6; r: 1; }
-  50%       { opacity: 0.1; r: 0.3; }
-}
+/* Phase 11: @keyframes forming-pulse removed — replaced by GSAP tween in forming-body.tsx */
 

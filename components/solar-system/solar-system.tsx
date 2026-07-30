@@ -6,32 +6,30 @@
  * The Projects solar system — an SVG canvas showing every project as an
  * orbiting body whose visual state is driven entirely by its lifecycleStage.
  *
- * Architecture:
- *   - One RAF loop drives all orbit angles simultaneously
- *   - Calm Mode: angle frozen at start position (bodies visible but still)
- *   - Remnant bodies: always frozen (even in Full Experience)
+ * Phase 11 retrofit — orbit engine replaced:
+ *   - Hand-rolled RAF angle-loop removed entirely
+ *   - GSAP MotionPathPlugin drives each body along its orbit <circle> path
+ *   - Each orbit circle gets a unique id (orbit-ring-{slug}) as the path target
+ *   - Body groups are moved via GSAP tweens on wrapper <g> elements
+ *   - Calm Mode: gsap.set to starting position, no tween
+ *   - Remnant bodies: same as Calm Mode (always frozen)
+ *
+ * Architecture (unchanged from Phase 4):
  *   - The ONE switch statement that branches on lifecycleStage lives here
  *   - Adding a new project .md file → zero component changes needed
- *
- * Performance design:
- *   - Tested with 15-20 bodies: all angles computed in a single loop,
- *     stored in a Map<slug, angle>, triggering a single setState per frame
- *   - Body renderers are pure/memoized — no per-body RAF
  *   - SVG rendering, not Canvas, for accessibility + DOM interactivity
  *
  * Non-Negotiable Rule compliance:
  *   - No hardcoded hex — all colors via CSS var()
  *   - Lifecycle branching in one place (the renderBody() switch below)
- *   - Custom RAF loop for orbit animation (not Framer Motion)
  */
 
 import {
-  useEffect,
   useRef,
   useState,
   useCallback,
   useMemo,
-  useLayoutEffect,
+  useEffect,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,6 +47,7 @@ import {
   generateStarfield,
   type ClusterPoint,
 } from "@/lib/orbit-math";
+import { useGSAP, gsap, MotionPathPlugin } from "@/lib/motion";
 import type { Project, LifecycleStage } from "@/lib/schemas";
 
 // ── SVG canvas ────────────────────────────────────────────────────────────────
@@ -113,9 +112,20 @@ export function SolarSystem({ projects }: SolarSystemProps) {
   const { experienceMode } = useSiteMode();
   const router = useRouter();
   const isCalm = experienceMode === "calm";
-  const animRef = useRef<number | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  // Body group refs — one per project, keyed by slug
+  const bodyGroupRefs = useRef<Map<string, SVGGElement>>(new Map());
+
+  const setBodyRef = useCallback(
+    (slug: string) => (el: SVGGElement | null) => {
+      if (el) bodyGroupRefs.current.set(slug, el);
+      else bodyGroupRefs.current.delete(slug);
+    },
+    [],
+  );
 
   // Mobile detection for star count
   useEffect(() => {
@@ -136,66 +146,60 @@ export function SolarSystem({ projects }: SolarSystemProps) {
       const radius = dateToOrbitRadius(p.startDate, allDates);
       const speed = orbitAngularSpeed(radius);
       const startAngle = projectStartAngle(p.slug);
-      return { project: p, radius, speed, startAngle };
+      const orbitPeriodSeconds = (2 * Math.PI) / (speed * 1000); // speed is rad/ms
+      return { project: p, radius, speed, startAngle, orbitPeriodSeconds };
     });
   }, [projects, allDates]);
 
-  // ── Angle state — one value per project keyed by slug ──────────────────
-  const [angles, setAngles] = useState<Map<string, number>>(() => {
-    const m = new Map<string, number>();
-    orbitData.forEach(({ project, startAngle }) => {
-      m.set(project.slug, startAngle);
-    });
-    return m;
-  });
+  // ── GSAP MotionPath orbit tweens ─────────────────────────────────────────
+  useGSAP(
+    () => {
+      // Ensure MotionPathPlugin is available (registered via GsapProvider)
+      if (!MotionPathPlugin) return;
 
-  // ── RAF loop ─────────────────────────────────────────────────────────────
-  const lastTimeRef = useRef<number | null>(null);
+      orbitData.forEach(({ project, radius, startAngle, orbitPeriodSeconds }) => {
+        const groupEl = bodyGroupRefs.current.get(project.slug);
+        if (!groupEl) return;
 
-  // Stable ref to current tick — avoids the useCallback self-reference hoisting issue
-  const tickRef = useRef<((now: number) => void) | null>(null);
+        const pathId = `orbit-ring-${project.slug}`;
+        const pathEl = document.getElementById(pathId) as SVGCircleElement | null;
 
-  const tick = useCallback(
-    (now: number) => {
-      if (isCalm) {
-        // Calm: don't advance angles, don't reschedule
-        lastTimeRef.current = null;
-        return;
-      }
+        const isRemnant = project.lifecycleStage === "remnant";
+        const shouldAnimate = !isCalm && !isRemnant;
 
-      const dt = lastTimeRef.current !== null ? now - lastTimeRef.current : 0;
-      lastTimeRef.current = now;
+        // Initial position via orbit-math (ensures no hydration flash)
+        const startPos = computeOrbitPosition(SUN_CX, SUN_CY, radius, startAngle);
 
-      setAngles((prev) => {
-        const next = new Map(prev);
-        orbitData.forEach(({ project, speed }) => {
-          // Remnant bodies: frozen always
-          if (project.lifecycleStage === "remnant") return;
-          const current = next.get(project.slug) ?? 0;
-          next.set(project.slug, current + speed * dt);
+        if (!shouldAnimate || !pathEl) {
+          // Calm or remnant: park at start position
+          gsap.set(groupEl, { x: startPos.x, y: startPos.y });
+          return;
+        }
+
+        // Full Experience: tween along the SVG orbit circle path
+        // Progress offset maps startAngle to a 0–1 start position along the path
+        const startProgress = startAngle / (2 * Math.PI);
+
+        gsap.to(groupEl, {
+          motionPath: {
+            path: pathEl,
+            autoRotate: false,
+            start: startProgress,
+            end: startProgress + 1,
+          },
+          duration: orbitPeriodSeconds,
+          repeat: -1,
+          ease: "none",
         });
-        return next;
       });
-
-      animRef.current = requestAnimationFrame((t) => tickRef.current?.(t));
     },
-    [isCalm, orbitData],
+    {
+      // Re-run when calm mode changes or project list changes
+      dependencies: [isCalm, orbitData],
+      // Scope to SVG ref so GSAP context is properly cleaned up
+      scope: svgRef,
+    },
   );
-
-  // Keep ref in sync with latest tick (useLayoutEffect: sync, before paint)
-  useLayoutEffect(() => {
-    tickRef.current = tick;
-  });
-
-  useEffect(() => {
-    if (!isCalm) {
-      animRef.current = requestAnimationFrame(tick);
-    }
-    return () => {
-      if (animRef.current !== null) cancelAnimationFrame(animRef.current);
-      lastTimeRef.current = null;
-    };
-  }, [isCalm, tick]);
 
   // ── Background starfield ──────────────────────────────────────────────────
   const starfield: ClusterPoint[] = useMemo(
@@ -212,6 +216,7 @@ export function SolarSystem({ projects }: SolarSystemProps) {
   return (
     <div className="relative w-full h-full" style={{ backgroundColor: "var(--void-black)" }}>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${VB_W} ${VB_H}`}
         preserveAspectRatio="xMidYMid meet"
         xmlns="http://www.w3.org/2000/svg"
@@ -226,11 +231,12 @@ export function SolarSystem({ projects }: SolarSystemProps) {
           ))}
         </g>
 
-        {/* ── Orbit rings ── */}
+        {/* ── Orbit rings — also serve as MotionPath paths ── */}
         <g aria-hidden="true">
           {orbitData.map(({ project, radius }) => (
             <circle
               key={`ring-${project.slug}`}
+              id={`orbit-ring-${project.slug}`}
               cx={SUN_CX}
               cy={SUN_CY}
               r={radius}
@@ -250,98 +256,110 @@ export function SolarSystem({ projects }: SolarSystemProps) {
           <circle cx={SUN_CX} cy={SUN_CY} r={4}  fill="var(--phosphor-amber)" opacity={0.85} />
         </g>
 
-        {/* ── Planet bodies ── */}
-        {orbitData.map(({ project, radius }) => {
-          const angle = angles.get(project.slug) ?? projectStartAngle(project.slug);
-          const pos = computeOrbitPosition(SUN_CX, SUN_CY, radius, angle);
+        {/* ── Planet bodies — GSAP drives the <g> position via MotionPath ── */}
+        {orbitData.map(({ project, radius, startAngle }) => {
           const isHovered = hoveredSlug === project.slug;
           const hoverR = bodySize(project) * (project.featured ? 2.2 : 1.8);
 
+          // Compute initial position for stable SSR render
+          const startPos = computeOrbitPosition(SUN_CX, SUN_CY, radius, startAngle);
+
           return (
             <g key={project.slug}>
-              {/* Invisible hit area */}
-              <circle
-                cx={pos.x}
-                cy={pos.y}
-                r={hoverR}
-                fill="transparent"
-                style={{ cursor: "pointer" }}
-                onMouseEnter={() => setHoveredSlug(project.slug)}
-                onMouseLeave={() => setHoveredSlug(null)}
-                role="button"
-                tabIndex={0}
-                aria-label={`${project.title} — ${project.lifecycleStage}`}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    router.push(`/projects/${project.slug}`);
-                  }
-                }}
-              />
-
-              {/* Body renderer — the ONE lifecycle switch */}
-              {renderBody(project, pos.x, pos.y)}
-
-              {/* Hover readout — console style */}
-              {isHovered && (
-                <g aria-hidden="true">
-                  <rect
-                    x={pos.x + hoverR + 4}
-                    y={pos.y - 16}
-                    width={140}
-                    height={34}
-                    rx={2}
-                    fill="var(--deep-navy)"
-                    stroke="var(--phosphor-amber)"
-                    strokeWidth={0.5}
-                    opacity={0.95}
-                  />
-                  <text
-                    x={pos.x + hoverR + 10}
-                    y={pos.y - 3}
-                    fontFamily="var(--font-mono)"
-                    fontSize="8"
-                    fill="var(--text-primary)"
-                  >
-                    {project.catalogNumber}
-                  </text>
-                  <text
-                    x={pos.x + hoverR + 10}
-                    y={pos.y + 10}
-                    fontFamily="var(--font-mono)"
-                    fontSize="9"
-                    fill="var(--phosphor-amber)"
-                  >
-                    {project.title.length > 16
-                      ? project.title.slice(0, 16) + "…"
-                      : project.title}
-                  </text>
-                </g>
-              )}
-
-              {/* Invisible link overlay for click navigation */}
-              <foreignObject
-                x={pos.x - hoverR}
-                y={pos.y - hoverR}
-                width={hoverR * 2}
-                height={hoverR * 2}
-                style={{ overflow: "visible", pointerEvents: "none" }}
+              {/*
+               * Body group — GSAP MotionPath animates x/y on this element.
+               * The body renderer uses (0,0) relative to this group origin;
+               * GSAP positions the group itself along the orbit path.
+               */}
+              <g
+                ref={setBodyRef(project.slug)}
+                // Initial position so SSR/hydration matches GSAP start
+                transform={`translate(${startPos.x}, ${startPos.y})`}
               >
-                <Link
-                  href={`/projects/${project.slug}`}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "50%",
-                    opacity: 0,
-                    pointerEvents: "auto",
+                {/* Invisible hit area — centered on this group's local origin */}
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={hoverR}
+                  fill="transparent"
+                  style={{ cursor: "pointer" }}
+                  onMouseEnter={() => setHoveredSlug(project.slug)}
+                  onMouseLeave={() => setHoveredSlug(null)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${project.title} — ${project.lifecycleStage}`}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      router.push(`/projects/${project.slug}`);
+                    }
                   }}
-                  aria-label={`View project: ${project.title}`}
-                  tabIndex={-1} // hitbox circle above handles keyboard
+                />
+
+                {/* Body renderer — the ONE lifecycle switch. Renders at local (0,0) */}
+                {renderBody(project, 0, 0)}
+
+                {/* Hover readout — console style */}
+                {isHovered && (
+                  <g aria-hidden="true">
+                    <rect
+                      x={hoverR + 4}
+                      y={-16}
+                      width={140}
+                      height={34}
+                      rx={2}
+                      fill="var(--deep-navy)"
+                      stroke="var(--phosphor-amber)"
+                      strokeWidth={0.5}
+                      opacity={0.95}
+                    />
+                    <text
+                      x={hoverR + 10}
+                      y={-3}
+                      fontFamily="var(--font-mono)"
+                      fontSize="8"
+                      fill="var(--text-primary)"
+                    >
+                      {project.catalogNumber}
+                    </text>
+                    <text
+                      x={hoverR + 10}
+                      y={10}
+                      fontFamily="var(--font-mono)"
+                      fontSize="9"
+                      fill="var(--phosphor-amber)"
+                    >
+                      {project.title.length > 16
+                        ? project.title.slice(0, 16) + "…"
+                        : project.title}
+                    </text>
+                  </g>
+                )}
+
+                {/* Invisible link overlay for click navigation */}
+                <foreignObject
+                  x={-hoverR}
+                  y={-hoverR}
+                  width={hoverR * 2}
+                  height={hoverR * 2}
+                  style={{ overflow: "visible", pointerEvents: "none" }}
                 >
-                  {project.title}
-                </Link>
-              </foreignObject>
+                  <Link
+                    href={`/projects/${project.slug}`}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "100%",
+                      borderRadius: "50%",
+                      opacity: 0,
+                      pointerEvents: "auto",
+                    }}
+                    aria-label={`View project: ${project.title}`}
+                    tabIndex={-1} // hitbox circle above handles keyboard
+                  >
+                    {project.title}
+                  </Link>
+                </foreignObject>
+              </g>
             </g>
           );
         })}

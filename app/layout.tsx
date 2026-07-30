@@ -3,6 +3,7 @@ import { Fraunces, JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
 import { SiteModeProvider } from "@/components/console/site-mode-context";
+import { GsapProvider } from "@/components/console/gsap-provider";
 import { CalibrationModal } from "@/components/console/calibration-modal";
 import { QuasarAnchor } from "@/components/console/quasar-anchor";
 import { Nav } from "@/components/console/nav";
@@ -50,25 +51,27 @@ export default function RootLayout({
       className={`${fraunces.variable} ${jetbrainsMono.variable} ${inter.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
-        {/*
-         * SiteModeProvider wraps everything — every child can consume
-         * experienceMode and soundEnabled via useSiteMode().
-         *
-         * Shell elements (QuasarAnchor, Nav, AudioToggle, CalibrationModal)
-         * are rendered here so they persist across all routes.
-         */}
-        <SiteModeProvider>
-          {/* Calibration modal — shown once per session if not yet calibrated */}
-          <CalibrationModal />
+        <GsapProvider>
+          {/*
+           * SiteModeProvider wraps everything — every child can consume
+           * experienceMode and soundEnabled via useSiteMode().
+           *
+           * Shell elements (QuasarAnchor, Nav, AudioToggle, CalibrationModal)
+           * are rendered here so they persist across all routes.
+           */}
+          <SiteModeProvider>
+            {/* Calibration modal — shown once per session if not yet calibrated */}
+            <CalibrationModal />
 
-          {/* Persistent shell */}
-          <QuasarAnchor />
-          <Nav />
-          <AudioToggle />
+            {/* Persistent shell */}
+            <QuasarAnchor />
+            <Nav />
+            <AudioToggle />
 
-          {/* Page content */}
-          <main className="flex-1">{children}</main>
-        </SiteModeProvider>
+            {/* Page content */}
+            <main className="flex-1">{children}</main>
+          </SiteModeProvider>
+        </GsapProvider>
       </body>
     </html>
   );

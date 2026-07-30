@@ -4,9 +4,12 @@
  * Phase 7D. Explain site navigation, calibration settings (modes), audio mechanics,
  * lifecycle definitions, and provide an accessibility text-forward fallback explaining
  * all interactive mechanics in detail. Simple, legibility focused page.
+ *
+ * Phase 11: sections wrapped in ScrollReveal for GSAP scroll-triggered reveals.
  */
 
 import type { Metadata } from "next";
+import { ScrollReveal } from "@/components/console/scroll-reveal";
 
 export const metadata: Metadata = {
   title: "Field Manual",
@@ -48,6 +51,7 @@ export default function ManualPage() {
         style={{ color: "var(--text-muted)" }}
       >
         {/* Navigation guides */}
+        <ScrollReveal>
         <section className="space-y-3">
           <h2
             className="font-mono text-xs tracking-widest uppercase font-bold"
@@ -63,8 +67,10 @@ export default function ManualPage() {
             The top-left crosshair (the <strong>Quasar Anchor</strong>) is fixed across all pages. Clicking it returns you directly to the center coordinates (the home Galaxy Map).
           </p>
         </section>
+        </ScrollReveal>
 
         {/* System calibration */}
+        <ScrollReveal delay={0.05}>
         <section
           className="space-y-3 pt-6 border-t"
           style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
@@ -99,8 +105,10 @@ export default function ManualPage() {
             If your Operating System has <em>Reduced Motion</em> enabled, the workspace automatically calibrates to Calm Mode to protect accessibility.
           </p>
         </section>
+        </ScrollReveal>
 
         {/* Audio control mechanics */}
+        <ScrollReveal delay={0.05}>
         <section
           className="space-y-3 pt-6 border-t"
           style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
@@ -116,8 +124,10 @@ export default function ManualPage() {
             Calm Mode users can opt into system audio via this button, and Full Experience users can mute telemetry sounds instantly.
           </p>
         </section>
+        </ScrollReveal>
 
         {/* Component lifecycles */}
+        <ScrollReveal delay={0.05}>
         <section
           className="space-y-3 pt-6 border-t"
           style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
@@ -159,8 +169,10 @@ export default function ManualPage() {
             </li>
           </ul>
         </section>
+        </ScrollReveal>
 
         {/* Hints */}
+        <ScrollReveal delay={0.05}>
         <section
           className="space-y-3 pt-6 border-t"
           style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
@@ -176,6 +188,7 @@ export default function ManualPage() {
             where vector system diagnostic simulations are active.
           </p>
         </section>
+        </ScrollReveal>
       </main>
     </div>
   );

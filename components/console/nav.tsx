@@ -6,6 +6,12 @@
  * Console-style deployable navigation panel — not a conventional horizontal navbar.
  * A terminal/command-palette inspired side panel that slides in from the right.
  *
+ * Phase 11 retrofit:
+ *   - Panel open/close: GSAP tween (translateX) replacing CSS transition-transform
+ *   - Left border reveal: DrawSVGPlugin line-draw on open (oscilloscope aesthetic)
+ *   - Backdrop fade: GSAP tween
+ *   - Calm Mode: all tweens use duration: 0 via safeTo
+ *
  * Items: Home, Projects, Tools, About, Resume, Log, Contact, Manual.
  * Game is intentionally NOT listed (per phase-2 spec — it's a hidden route, Phase 8).
  *
@@ -20,6 +26,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSound } from "@/lib/audio";
+import { useSiteMode } from "@/components/console/site-mode-context";
+import { useGSAP, gsap } from "@/lib/motion";
 
 // ── Nav items ─────────────────────────────────────────────────────────────────
 
@@ -40,10 +48,76 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const panelRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const borderLineRef = useRef<SVGLineElement>(null);
   const { play: playBlip } = useSound("/audio/blip.mp3");
+  const { experienceMode } = useSiteMode();
+  const isCalm = experienceMode === "calm";
 
   const close = useCallback(() => setOpen(false), []);
+
+  // ── GSAP panel open / close animation ─────────────────────────────────────
+  useGSAP(
+    () => {
+      if (!panelRef.current) return;
+
+      if (open) {
+        // Make panel visible before animating so it's accessible
+        gsap.set(panelRef.current, { visibility: "visible" });
+
+        if (isCalm) {
+          gsap.set(panelRef.current, { x: 0 });
+          if (backdropRef.current) gsap.set(backdropRef.current, { opacity: 1 });
+        } else {
+          gsap.fromTo(
+            panelRef.current,
+            { x: "100%" },
+            { x: 0, duration: 0.25, ease: "power2.out" },
+          );
+
+          // Backdrop fade in
+          if (backdropRef.current) {
+            gsap.fromTo(
+              backdropRef.current,
+              { opacity: 0 },
+              { opacity: 1, duration: 0.2, ease: "power1.out" },
+            );
+          }
+
+          // DrawSVG border reveal on the left edge SVG line
+          if (borderLineRef.current) {
+            // Start from 0% drawn, reveal to 100%
+            gsap.fromTo(
+              borderLineRef.current,
+              { drawSVG: "0%" },
+              { drawSVG: "100%", duration: 0.4, ease: "power1.inOut", delay: 0.1 },
+            );
+          }
+        }
+      } else {
+        if (isCalm) {
+          gsap.set(panelRef.current, { x: "100%", visibility: "hidden" });
+          if (backdropRef.current) gsap.set(backdropRef.current, { opacity: 0 });
+        } else {
+          gsap.to(panelRef.current, {
+            x: "100%",
+            duration: 0.2,
+            ease: "power2.in",
+            onComplete: () => {
+              if (panelRef.current) {
+                gsap.set(panelRef.current, { visibility: "hidden" });
+              }
+            },
+          });
+          if (backdropRef.current) {
+            gsap.to(backdropRef.current, { opacity: 0, duration: 0.15, ease: "power1.in" });
+          }
+        }
+      }
+    },
+    { dependencies: [open, isCalm] },
+  );
 
   // Close on Escape; trap focus when open
   useEffect(() => {
@@ -113,7 +187,7 @@ export function Nav() {
           } as React.CSSProperties
         }
       >
-        {/* Three-bar → X morphing lines */}
+        {/* Three-bar → X morphing lines — kept as CSS transitions (trivial, non-layout) */}
         <span
           className="block h-px w-6 origin-center transition-transform duration-200"
           style={{
@@ -138,17 +212,21 @@ export function Nav() {
       </button>
 
       {/* ── Backdrop ──────────────────────────────────────────────────────── */}
-      {open && (
-        <div
-          className="fixed inset-0 z-40"
-          style={{ backgroundColor: "rgba(5, 6, 10, 0.6)" }}
-          onClick={() => {
-            playBlip();
-            close();
-          }}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        ref={backdropRef}
+        className="fixed inset-0 z-40"
+        style={{
+          backgroundColor: "rgba(5, 6, 10, 0.6)",
+          opacity: 0,
+          // Only catchable clicks when open; pointer-events off when closed
+          pointerEvents: open ? "auto" : "none",
+        }}
+        onClick={() => {
+          playBlip();
+          close();
+        }}
+        aria-hidden="true"
+      />
 
       {/* ── Nav panel ─────────────────────────────────────────────────────── */}
       <div
@@ -157,15 +235,32 @@ export function Nav() {
         role="navigation"
         aria-label="Main navigation"
         aria-hidden={!open}
-        className="fixed right-0 top-0 z-40 flex h-full w-72 flex-col overflow-y-auto border-l pt-20 pb-8 transition-transform duration-200"
+        className="fixed right-0 top-0 z-40 flex h-full w-72 flex-col overflow-y-auto pt-20 pb-8"
         style={{
           backgroundColor: "var(--deep-navy)",
-          borderColor: "rgba(255, 180, 84, 0.12)",
-          transform: open ? "translateX(0)" : "translateX(100%)",
-          // Ensure panel isn't reachable by keyboard when closed
-          visibility: open ? "visible" : "hidden",
+          // Initial state — GSAP takes over from here
+          transform: "translateX(100%)",
+          visibility: "hidden",
+          // No CSS transition — GSAP drives this entirely
         }}
       >
+        {/* DrawSVG border: an SVG line on the left edge of the panel */}
+        <svg
+          className="absolute left-0 top-0 h-full w-px overflow-visible"
+          aria-hidden="true"
+          style={{ pointerEvents: "none" }}
+        >
+          <line
+            ref={borderLineRef}
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="100%"
+            stroke="rgba(255, 180, 84, 0.3)"
+            strokeWidth="1"
+          />
+        </svg>
+
         {/* Console header */}
         <div className="px-8 pb-6 border-b" style={{ borderColor: "rgba(255, 180, 84, 0.1)" }}>
           <span

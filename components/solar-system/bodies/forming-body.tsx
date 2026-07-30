@@ -7,13 +7,15 @@
  * Visual: partial solid circle with a faint animated particle ring
  * feeding inward (accretion). The body is visibly growing toward a final form.
  *
- * The accretion animation runs only in Full Experience mode.
- * In Calm Mode, the ring is rendered static.
+ * Phase 11 retrofit:
+ *   - CSS `animation: forming-pulse` on particles → GSAP useGSAP opacity tween
+ *   - Calm Mode: no tween registered (particles remain at base opacity)
  */
 
-import { useMemo } from "react";
+import { useRef, useMemo } from "react";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { seededRandom } from "@/lib/orbit-math";
+import { useGSAP, gsap } from "@/lib/motion";
 
 interface FormingBodyProps {
   x: number;
@@ -27,6 +29,7 @@ export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
   const { experienceMode } = useSiteMode();
   const isCalm = experienceMode === "calm";
   const gradientId = `forming-grad-${id}`;
+  const particleGroupRef = useRef<SVGGElement>(null);
 
   // Accretion ring particles — deterministic positions
   const particles = useMemo(() => {
@@ -44,6 +47,30 @@ export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
       };
     });
   }, [seed, size]);
+
+  // GSAP accretion pulse — replaces CSS `forming-pulse` keyframe
+  useGSAP(
+    () => {
+      if (isCalm || !particleGroupRef.current) return;
+
+      const circles = particleGroupRef.current.querySelectorAll<SVGCircleElement>("circle");
+      circles.forEach((circle, i) => {
+        const p = particles[i];
+        if (!p) return;
+        gsap.to(circle, {
+          opacity: Math.min(p.opacity + 0.35, 0.75),
+          scale: 1.3,
+          duration: 2.2,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          delay: p.animDelay,
+          transformOrigin: "center center",
+        });
+      });
+    },
+    { dependencies: [isCalm, particles] },
+  );
 
   return (
     <g>
@@ -67,24 +94,19 @@ export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
         strokeDasharray={`${size * 0.6} ${size * 0.3}`}
       />
 
-      {/* Accretion particles */}
-      {particles.map((p, i) => (
-        <circle
-          key={i}
-          cx={x + Math.cos(p.angle) * p.dist}
-          cy={y + Math.sin(p.angle) * p.dist}
-          r={p.r}
-          fill="var(--phosphor-amber)"
-          opacity={p.opacity}
-          style={
-            isCalm
-              ? undefined
-              : {
-                  animation: `forming-pulse 2.2s ease-in-out ${p.animDelay}s infinite`,
-                }
-          }
-        />
-      ))}
+      {/* Accretion particles — GSAP pulses opacity on these */}
+      <g ref={particleGroupRef}>
+        {particles.map((p, i) => (
+          <circle
+            key={i}
+            cx={x + Math.cos(p.angle) * p.dist}
+            cy={y + Math.sin(p.angle) * p.dist}
+            r={p.r}
+            fill="var(--phosphor-amber)"
+            opacity={p.opacity}
+          />
+        ))}
+      </g>
 
       {/* Partial body — looks like a protoplanet taking shape */}
       <circle

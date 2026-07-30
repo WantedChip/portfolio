@@ -7,14 +7,17 @@
  * Uses a Client Component to consume SiteModeContext to control
  * the blinking green dot (pulsar clock).
  *
- * Under Calm Mode: the blinking pulse animation is disabled (stays static).
- * Under Full Experience: the green dot pulses continuously.
+ * Phase 11 retrofit:
+ *   - CSS `animation: orbit-pulse` on the green dot → GSAP useGSAP opacity/scale tween
+ *   - Calm Mode: no tween (dot stays static at base state)
+ *   - Full Experience: dot pulses opacity + scale on repeat/yoyo
  */
 
-import { useEffect } from "react";
+import { useRef, useEffect } from "react";
 import Link from "next/link";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { useSound } from "@/lib/audio";
+import { useGSAP, gsap } from "@/lib/motion";
 import type { Update } from "@/lib/schemas";
 
 interface PulseEntryProps {
@@ -31,11 +34,30 @@ export function PulseEntry({
   const { experienceMode } = useSiteMode();
   const isCalm = experienceMode === "calm";
   const { play: playTick } = useSound("/audio/pulse-tick.mp3");
+  const dotRef = useRef<HTMLSpanElement>(null);
 
   // Play tick on mount to register entry addition sound
   useEffect(() => {
     playTick();
   }, [playTick]);
+
+  // GSAP pulsar dot tween — replaces CSS `orbit-pulse` keyframe
+  useGSAP(
+    () => {
+      if (isCalm || !dotRef.current) return;
+
+      gsap.to(dotRef.current, {
+        opacity: 0.35,
+        scale: 1.35,
+        duration: 1,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+        transformOrigin: "center center",
+      });
+    },
+    { dependencies: [isCalm] },
+  );
 
   // Monospace date formatting
   const formattedDate = new Date(update.date)
@@ -51,13 +73,13 @@ export function PulseEntry({
       className="relative pl-6 border-l border-dashed mb-10 last:mb-0"
       style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
     >
-      {/* Pulsar green clock dot */}
+      {/* Pulsar green clock dot — GSAP drives opacity + scale */}
       <span
+        ref={dotRef}
         className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full shrink-0"
         style={{
           backgroundColor: "var(--phosphor-green)",
           boxShadow: isCalm ? "none" : "0 0 4px var(--phosphor-green)",
-          animation: isCalm ? "none" : "orbit-pulse 2s ease-in-out infinite",
         }}
         aria-hidden="true"
       />

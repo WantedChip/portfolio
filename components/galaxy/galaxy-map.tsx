@@ -6,10 +6,12 @@
  * The homepage galaxy map — a full-screen SVG canvas showing two galaxy
  * clusters (Projects, Tools) in a sparse starfield.
  *
- * Click/hover interaction:
- *   - Full Experience: zooms the SVG viewBox toward the selected galaxy over
- *     ~500ms using requestAnimationFrame + easeInOutCubic, then navigates.
- *   - Calm Mode: navigates immediately on click (no animation).
+ * Phase 11 retrofit:
+ *   - viewBox zoom animation replaced: hand-rolled RAF + easeInOutCubic
+ *     → GSAP tween on a plain JS progress object with onUpdate callback.
+ *     lerpViewBox / zoomTargetViewBox from orbit-math.ts are still used
+ *     as math helpers; only the RAF loop itself is gone.
+ *   - Calm Mode: skip animation entirely — navigate immediately (unchanged).
  *
  * SVG coordinate system: 1000 × 600 units (aspect-ratio preserved via
  * viewBox + preserveAspectRatio). Clusters sit at fixed coordinates in this
@@ -17,7 +19,6 @@
  *
  * Non-Negotiable Rule check:
  *   - No WebGL / 3D — pure SVG, 2.5D orthographic ✓
- *   - orbit/physics animation = custom RAF loop, not Framer Motion ✓
  *   - Respects experienceMode from SiteModeProvider ✓
  *   - No hardcoded hex — all colors via CSS var() ✓
  */
@@ -28,13 +29,13 @@ import { GalaxyCluster } from "./galaxy-cluster";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import {
   generateStarfield,
-  easeInOutCubic,
   lerpViewBox,
   zoomTargetViewBox,
   viewBoxToString,
   type ViewBox,
   type ClusterPoint,
 } from "@/lib/orbit-math";
+import { gsap } from "@/lib/motion";
 
 // ── SVG canvas dimensions (coordinate space) ──────────────────────────────────
 
@@ -80,7 +81,8 @@ export function GalaxyMap() {
   const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEWBOX);
   const [navigating, setNavigating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const animFrameRef = useRef<number | null>(null);
+  // Ref to the active GSAP tween so we can kill it on unmount
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
 
   // Detect mobile for star count cap
   useEffect(() => {
@@ -102,42 +104,38 @@ export function GalaxyMap() {
     [isMobile],
   );
 
-  // Cancel any in-progress animation on unmount
+  // Kill any in-progress tween on unmount
   useEffect(() => {
     return () => {
-      if (animFrameRef.current !== null) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
+      tweenRef.current?.kill();
     };
   }, []);
 
   /**
-   * Zooms toward (targetCx, targetCy) over `duration`ms using RAF,
-   * then calls onComplete.
+   * Zooms toward (targetCx, targetCy) using GSAP, then calls onComplete.
+   * Replaces the hand-rolled RAF loop from Phase 3.
    */
   const animateZoom = useCallback(
     (targetCx: number, targetCy: number, onComplete: () => void) => {
       const fromVB = INITIAL_VIEWBOX;
       const toVB = zoomTargetViewBox(fromVB, targetCx, targetCy, 0.18);
-      const duration = 520; // ms — spec says 400–600ms
-      const startTime = performance.now();
 
-      const step = (now: number) => {
-        const elapsed = now - startTime;
-        const rawT = Math.min(elapsed / duration, 1);
-        const easedT = easeInOutCubic(rawT);
+      // Tween a plain progress object — onUpdate reads it to drive setViewBox
+      const proxy = { progress: 0 };
 
-        setViewBox(lerpViewBox(fromVB, toVB, easedT));
-
-        if (rawT < 1) {
-          animFrameRef.current = requestAnimationFrame(step);
-        } else {
+      tweenRef.current?.kill();
+      tweenRef.current = gsap.to(proxy, {
+        progress: 1,
+        duration: 0.52,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          setViewBox(lerpViewBox(fromVB, toVB, proxy.progress));
+        },
+        onComplete: () => {
           setViewBox(INITIAL_VIEWBOX); // reset for when user navigates back
           onComplete();
-        }
-      };
-
-      animFrameRef.current = requestAnimationFrame(step);
+        },
+      });
     },
     [],
   );

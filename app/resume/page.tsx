@@ -6,9 +6,12 @@
  *   - Prominent download button pointing to public/resume.pdf (ATS-friendly version)
  *   - Monospace dates, timelines, and terse descriptions
  *   - Grid listing core competencies (Cognitive Software & Embedded Physical)
+ *
+ * Phase 11: sections wrapped in ScrollReveal for GSAP scroll-triggered reveals.
  */
 
 import type { Metadata } from "next";
+import { ScrollReveal } from "@/components/console/scroll-reveal";
 
 export const metadata: Metadata = {
   title: "Flight Log",
@@ -85,6 +88,7 @@ export default function ResumePage() {
 
       <main className="space-y-10">
         {/* Experience log timelines */}
+        <ScrollReveal>
         <section>
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-6 border-b pb-1"
@@ -136,8 +140,10 @@ export default function ResumePage() {
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Academic foundation log */}
+        <ScrollReveal delay={0.05}>
         <section>
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-6 border-b pb-1"
@@ -189,8 +195,10 @@ export default function ResumePage() {
             ))}
           </div>
         </section>
+        </ScrollReveal>
 
         {/* Technical core systems specifications */}
+        <ScrollReveal delay={0.1}>
         <section
           className="pt-6 border-t"
           style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
@@ -238,6 +246,7 @@ export default function ResumePage() {
             </div>
           </div>
         </section>
+        </ScrollReveal>
       </main>
     </div>
   );

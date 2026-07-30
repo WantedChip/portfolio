@@ -4,8 +4,8 @@
  * components/console/calibration-modal.tsx
  *
  * First-visit modal shown once per browser session (not on refresh).
- * Deliberately restrained animation — someone choosing Calm Mode shouldn't
- * encounter a flashy entrance before they even get to make that choice.
+ * GSAP enter animation: backdrop fades in, panel scales + fades in.
+ * Calm Mode: no animation (gsap.set instant via safeTo).
  *
  * Keyboard accessibility:
  *   - Focus trapped inside modal while open
@@ -17,12 +17,42 @@
 import { useEffect, useRef } from "react";
 import { useSiteMode, type ExperienceMode } from "./site-mode-context";
 import { useSound } from "@/lib/audio";
+import { useGSAP, gsap } from "@/lib/motion";
 
 export function CalibrationModal() {
-  const { calibrated, calibrate } = useSiteMode();
+  const { calibrated, calibrate, experienceMode } = useSiteMode();
   const fullBtnRef = useRef<HTMLButtonElement>(null);
   const calmBtnRef = useRef<HTMLButtonElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const { play: playConfirm } = useSound("/audio/calibrate-confirm.mp3");
+
+  // GSAP enter animation — runs once when modal first appears
+  useGSAP(
+    () => {
+      if (calibrated) return;
+      if (!backdropRef.current || !panelRef.current) return;
+
+      if (experienceMode === "calm") {
+        // Calm Mode: no animation, just ensure final state is visible
+        gsap.set(backdropRef.current, { opacity: 1 });
+        gsap.set(panelRef.current, { opacity: 1, scale: 1 });
+        return;
+      }
+
+      // Full Experience: fade + scale-in entrance
+      gsap.set(backdropRef.current, { opacity: 0 });
+      gsap.set(panelRef.current, { opacity: 0, scale: 0.95 });
+
+      const tl = gsap.timeline();
+      tl.to(backdropRef.current, { opacity: 1, duration: 0.3, ease: "power2.out" }).to(
+        panelRef.current,
+        { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" },
+        "-=0.15",
+      );
+    },
+    { dependencies: [calibrated, experienceMode] },
+  );
 
   // Focus the first button when modal opens
   useEffect(() => {
@@ -87,12 +117,14 @@ export function CalibrationModal() {
   return (
     /* Backdrop */
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ backgroundColor: "rgba(5, 6, 10, 0.92)" }}
       aria-hidden="false"
     >
       {/* Modal panel */}
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="calibration-title"
