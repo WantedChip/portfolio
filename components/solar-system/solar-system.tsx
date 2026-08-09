@@ -147,7 +147,9 @@ export function SolarSystem({ projects }: SolarSystemProps) {
       const speed = orbitAngularSpeed(radius);
       const startAngle = projectStartAngle(p.slug);
       const orbitPeriodSeconds = (2 * Math.PI) / (speed * 1000); // speed is rad/ms
-      return { project: p, radius, speed, startAngle, orbitPeriodSeconds };
+      // SVG arc path representation of a full circle centered at (SUN_CX, SUN_CY)
+      const pathData = `M ${SUN_CX - radius},${SUN_CY} a ${radius},${radius} 0 1,0 ${radius * 2},0 a ${radius},${radius} 0 1,0 -${radius * 2},0`;
+      return { project: p, radius, speed, startAngle, orbitPeriodSeconds, pathData };
     });
   }, [projects, allDates]);
 
@@ -157,12 +159,12 @@ export function SolarSystem({ projects }: SolarSystemProps) {
       // Ensure MotionPathPlugin is available (registered via GsapProvider)
       if (!MotionPathPlugin) return;
 
-      orbitData.forEach(({ project, radius, startAngle, orbitPeriodSeconds }) => {
+      orbitData.forEach(({ project, radius, startAngle, orbitPeriodSeconds, pathData }) => {
         const groupEl = bodyGroupRefs.current.get(project.slug);
         if (!groupEl) return;
 
         const pathId = `orbit-ring-${project.slug}`;
-        const pathEl = document.getElementById(pathId) as SVGCircleElement | null;
+        const pathEl = document.getElementById(pathId) as SVGPathElement | null;
 
         const isRemnant = project.lifecycleStage === "remnant";
         const shouldAnimate = !isCalm && !isRemnant;
@@ -170,19 +172,20 @@ export function SolarSystem({ projects }: SolarSystemProps) {
         // Initial position via orbit-math (ensures no hydration flash)
         const startPos = computeOrbitPosition(SUN_CX, SUN_CY, radius, startAngle);
 
-        if (!shouldAnimate || !pathEl) {
+        if (!shouldAnimate) {
           // Calm or remnant: park at start position
           gsap.set(groupEl, { x: startPos.x, y: startPos.y });
           return;
         }
 
-        // Full Experience: tween along the SVG orbit circle path
-        // Progress offset maps startAngle to a 0–1 start position along the path
+        // Full Experience: tween along the SVG orbit path
+        // Use the DOM pathEl if available, otherwise fall back to pathData string
+        const targetPath = pathEl || pathData;
         const startProgress = startAngle / (2 * Math.PI);
 
         gsap.to(groupEl, {
           motionPath: {
-            path: pathEl,
+            path: targetPath,
             autoRotate: false,
             start: startProgress,
             end: startProgress + 1,
@@ -233,13 +236,11 @@ export function SolarSystem({ projects }: SolarSystemProps) {
 
         {/* ── Orbit rings — also serve as MotionPath paths ── */}
         <g aria-hidden="true">
-          {orbitData.map(({ project, radius }) => (
-            <circle
+          {orbitData.map(({ project, pathData }) => (
+            <path
               key={`ring-${project.slug}`}
               id={`orbit-ring-${project.slug}`}
-              cx={SUN_CX}
-              cy={SUN_CY}
-              r={radius}
+              d={pathData}
               fill="none"
               stroke="var(--text-muted)"
               strokeWidth={0.4}
