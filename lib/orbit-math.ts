@@ -225,11 +225,18 @@ export function dateToOrbitRadius(
   maxRadius = 340,
 ): number {
   const ms = new Date(startDate).getTime();
-  const timestamps = allDates.map((d) => new Date(d).getTime());
+  const timestamps = allDates
+    .map((d) => new Date(d).getTime())
+    .filter((t) => !isNaN(t));
+
+  if (timestamps.length === 0) return (minRadius + maxRadius) / 2;
+
   const oldest = Math.min(...timestamps);
   const newest = Math.max(...timestamps);
 
-  if (oldest === newest) return (minRadius + maxRadius) / 2;
+  if (oldest === newest || !isFinite(oldest) || !isFinite(newest)) {
+    return (minRadius + maxRadius) / 2;
+  }
 
   // Older = further out, newer = closer in
   const t = (ms - oldest) / (newest - oldest); // 0 = oldest, 1 = newest
