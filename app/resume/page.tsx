@@ -87,6 +87,41 @@ export default function ResumePage() {
       </header>
 
       <main className="space-y-10">
+        {/* PDF Document Preview */}
+        <ScrollReveal>
+          <section
+            className="p-4 border rounded"
+            style={{
+              borderColor: "rgba(255, 180, 84, 0.2)",
+              backgroundColor: "rgba(11, 18, 38, 0.4)",
+            }}
+          >
+            <div className="flex items-center justify-between mb-3 font-mono text-xs">
+              <span style={{ color: "var(--phosphor-amber)" }}>
+                [DOCUMENT_VIEWER] // PUBLIC_RESUME.PDF
+              </span>
+              <a
+                href="/resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--phosphor-green)" }}
+                className="hover:underline"
+              >
+                OPEN_FULLSCREEN ↗
+              </a>
+            </div>
+            <iframe
+              src="/resume.pdf"
+              title="Resume Document"
+              className="w-full h-[550px] rounded border"
+              style={{
+                borderColor: "rgba(136, 144, 166, 0.2)",
+                backgroundColor: "var(--void-black)",
+              }}
+            />
+          </section>
+        </ScrollReveal>
+
         {/* Experience log timelines */}
         <ScrollReveal>
         <section>
