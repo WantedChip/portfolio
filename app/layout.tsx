@@ -64,10 +64,13 @@ export default function RootLayout({
             {/* Persistent shell */}
             <QuasarAnchor />
             <Nav />
-            <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2">
+            <aside
+              aria-label="View and audio controls"
+              className="fixed bottom-6 right-6 z-40 flex items-center gap-2"
+            >
               <ViewModeToggle />
               <AudioToggle />
-            </div>
+            </aside>
 
             {/* Page content */}
             <main className="flex-1">{children}</main>
