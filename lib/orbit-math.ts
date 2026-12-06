@@ -16,7 +16,7 @@ export interface ViewBox {
   h: number;
 }
 
-export interface Point2D {
+interface Point2D {
   x: number;
   y: number;
 }
@@ -45,22 +45,10 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-// ── Easing ────────────────────────────────────────────────────────────────────
-
-/** Standard ease-in-out cubic — used for viewBox zoom and orbit transitions. */
-export function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-/** Linear ease (no easing) — exposed for phases that need raw linear tween. */
-export function easeLinear(t: number): number {
-  return t;
-}
-
 // ── Interpolation ─────────────────────────────────────────────────────────────
 
 /** Linear interpolation between two numbers. */
-export function lerp(a: number, b: number, t: number): number {
+function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 

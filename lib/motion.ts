@@ -23,8 +23,6 @@ import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
-import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
-import { Flip } from "gsap/Flip";
 
 let registered = false;
 
@@ -35,8 +33,6 @@ export function registerGsap() {
     ScrollTrigger,
     MotionPathPlugin,
     DrawSVGPlugin,
-    MorphSVGPlugin,
-    Flip,
   );
   registered = true;
 }
@@ -62,4 +58,4 @@ export function safeTo(
 }
 
 // Re-export everything needed by components so they import from one place
-export { useGSAP, gsap, ScrollTrigger, MotionPathPlugin, DrawSVGPlugin, MorphSVGPlugin, Flip };
+export { useGSAP, gsap, ScrollTrigger, MotionPathPlugin, DrawSVGPlugin };

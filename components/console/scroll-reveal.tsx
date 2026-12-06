@@ -21,7 +21,7 @@
  */
 
 import { useRef } from "react";
-import { useGSAP, gsap, ScrollTrigger } from "@/lib/motion";
+import { useGSAP, gsap } from "@/lib/motion";
 import { useSiteMode } from "@/components/console/site-mode-context";
 
 interface ScrollRevealProps {

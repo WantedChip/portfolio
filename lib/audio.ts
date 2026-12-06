@@ -204,7 +204,7 @@ export function useSound(src: string) {
     if (audio) {
       // Overlapping trigger reset currentTime
       audio.currentTime = 0;
-      audio.play().catch((_) => {
+      audio.play().catch(() => {
         // Autoplay/navigation blocks — catch silently
       });
     }
