@@ -1,34 +1,41 @@
 /**
  * components/errors/ngc404-scene.tsx
  *
- * Phase 12 — 404 Page: NGC-404 / Mirach's Ghost (Scene layer).
+ * Phase 12 + Task 3 — 404 Page: NGC-404 / Mirach's Ghost (Scene layer).
  *
- * Standing Scene/Fx pattern:
+ * Standing Scene/Fx pattern (Rule #9):
  *   - Complete, standalone, static Calm Mode experience.
  *   - ZERO motion, ZERO canvas, ZERO GSAP imports.
  *   - NEVER imports ngc404-fx.tsx or reads experienceMode.
- *   - Accepts optional refs so Ngc404Fx can attach to existing DOM nodes
- *     without duplicating content.
+ *   - Accepts optional refs & slingshot trigger so Ngc404Fx can animate and
+ *     throw the visitor to the distant Outer Rim cosmos sector (/outer-rim).
  */
 
 import type { ReactNode, RefObject } from "react";
 import Link from "next/link";
 
 export interface Ngc404SceneProps {
+  rootRef?: RefObject<HTMLDivElement | null>;
   stageRef?: RefObject<HTMLDivElement | null>;
   glareRef?: RefObject<HTMLSpanElement | null>;
   titleRef?: RefObject<HTMLHeadingElement | null>;
   fxLayer?: ReactNode;
+  onSlingshot?: () => void;
+  slingshotting?: boolean;
 }
 
 export function Ngc404Scene({
+  rootRef,
   stageRef,
   glareRef,
   titleRef,
   fxLayer,
+  onSlingshot,
+  slingshotting = false,
 }: Ngc404SceneProps) {
   return (
     <div
+      ref={rootRef}
       className="min-h-dvh flex flex-col items-center justify-center px-6 pt-24 pb-16 bg-void"
       style={{ color: "var(--text-primary)" }}
     >
@@ -63,12 +70,12 @@ export function Ngc404Scene({
           ref={stageRef}
           className="relative w-full max-w-[440px] aspect-[4/3] my-2 border border-amber/15 bg-navy/25 overflow-hidden"
         >
-          {/* Static SVG — obscured galaxy behind Mirach's glare */}
+          {/* Static SVG — obscured galaxy behind Mirach's glare + distant Outer Rim slingshot vector */}
           <svg
             viewBox="0 0 400 300"
             className="block w-full h-full"
             role="img"
-            aria-label="Star atlas diagram of Mirach's bright glare partially obscuring the faint NGC-404 galaxy behind it"
+            aria-label="Star atlas diagram of Mirach's bright glare partially obscuring the faint NGC-404 galaxy behind it, with a gravitational slingshot vector plotted toward Outer Rim"
           >
             <defs>
               {/* Soft radial gradient for NGC-404 ("Mirach's Ghost") */}
@@ -136,6 +143,29 @@ export function Ngc404Scene({
               <line x1="200" y1="20" x2="200" y2="280" strokeWidth="0.5" strokeDasharray="2 5" />
               <circle cx="212" cy="156" r="108" strokeWidth="0.5" strokeDasharray="3 4" />
               <circle cx="212" cy="156" r="64" strokeWidth="0.5" strokeDasharray="1 4" />
+            </g>
+
+            {/* Static hyperbolic slingshot vector toward Outer Rim */}
+            <path
+              d="M 102 238 Q 218 194 238 148 T 356 46"
+              fill="none"
+              stroke="var(--phosphor-green)"
+              strokeWidth="0.8"
+              strokeDasharray="3 4"
+              opacity="0.38"
+            />
+            <g transform="translate(356 46)">
+              <circle
+                cx="0"
+                cy="0"
+                r="6"
+                fill="none"
+                stroke="var(--phosphor-green)"
+                strokeWidth="0.7"
+                strokeDasharray="2 2"
+                opacity="0.65"
+              />
+              <circle cx="0" cy="0" r="1.8" fill="var(--phosphor-green)" opacity="0.85" />
             </g>
 
             {/* NGC-404 ("Mirach's Ghost") — soft diffuse galaxy partially behind glare */}
@@ -245,6 +275,9 @@ export function Ngc404Scene({
                 strokeWidth="0.5"
                 opacity="0.5"
               />
+              <text x="344" y="42" textAnchor="end" fill="var(--phosphor-green)" opacity="0.85">
+                OUTER_RIM
+              </text>
             </g>
           </svg>
 
@@ -269,8 +302,8 @@ export function Ngc404Scene({
           lost in the glare.
         </p>
 
-        {/* Return-home link styled like the site's nav */}
-        <div className="mt-8">
+        {/* Actions: Return Home + Gravitational Slingshot to Outer Rim */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <Link
             href="/"
             className="group inline-flex items-center gap-4 border border-amber/20 px-5 py-3 transition-colors duration-150 hover:bg-amber/[0.04] focus:outline-none focus-visible:ring-1"
@@ -298,6 +331,66 @@ export function Ngc404Scene({
               aria-hidden="true"
             />
           </Link>
+
+          {onSlingshot ? (
+            <button
+              type="button"
+              onClick={onSlingshot}
+              disabled={slingshotting}
+              className="group inline-flex items-center gap-4 border border-green/30 px-5 py-3 transition-colors duration-150 hover:bg-green/[0.06] disabled:opacity-60 focus:outline-none focus-visible:ring-1"
+              style={
+                {
+                  "--tw-ring-color": "var(--phosphor-green)",
+                } as React.CSSProperties
+              }
+            >
+              <span
+                className="font-mono text-xs"
+                style={{ color: "var(--phosphor-green)" }}
+              >
+                ↗
+              </span>
+              <span
+                className="font-sans text-sm tracking-wide"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {slingshotting ? "Ejecting..." : "Slingshot to Outer Rim"}
+              </span>
+              <span
+                className="h-1 w-1 rounded-full opacity-75 transition-opacity group-hover:opacity-100"
+                style={{ backgroundColor: "var(--phosphor-green)" }}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <Link
+              href="/outer-rim"
+              className="group inline-flex items-center gap-4 border border-green/30 px-5 py-3 transition-colors duration-150 hover:bg-green/[0.06] focus:outline-none focus-visible:ring-1"
+              style={
+                {
+                  "--tw-ring-color": "var(--phosphor-green)",
+                } as React.CSSProperties
+              }
+            >
+              <span
+                className="font-mono text-xs"
+                style={{ color: "var(--phosphor-green)" }}
+              >
+                ↗
+              </span>
+              <span
+                className="font-sans text-sm tracking-wide"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Jump to Outer Rim
+              </span>
+              <span
+                className="h-1 w-1 rounded-full opacity-75 transition-opacity group-hover:opacity-100"
+                style={{ backgroundColor: "var(--phosphor-green)" }}
+                aria-hidden="true"
+              />
+            </Link>
+          )}
         </div>
       </div>
     </div>

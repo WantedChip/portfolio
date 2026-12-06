@@ -3,16 +3,19 @@
 /**
  * app/not-found.tsx — 404 Page: NGC-404 / Mirach's Ghost
  *
- * Phase 12. Next.js built-in 404 convention for any unmatched coordinate.
+ * Phase 12 + Task 3. Next.js built-in 404 convention for any unmatched coordinate.
  *
  * Implements the Scene/Fx split:
  *   - Ngc404Scene renders unconditionally as the complete Calm Mode experience.
  *   - Ngc404Fx is dynamically imported with ssr: false and mounted ONLY when
  *     experienceMode === "full", ensuring Calm Mode users never download the Fx chunk.
+ *   - In Full Experience, triggering Mirach's slingshot plays a gravitational throw
+ *     animation across the cosmos and routes to `/outer-rim`.
  */
 
-import { useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { Ngc404Scene } from "@/components/errors/ngc404-scene";
 
@@ -22,22 +25,42 @@ const Ngc404Fx = dynamic(
 );
 
 export default function NotFound() {
+  const router = useRouter();
   const { experienceMode } = useSiteMode();
+  const isFull = experienceMode === "full";
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const glareRef = useRef<HTMLSpanElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
 
+  const [slingshotting, setSlingshotting] = useState(false);
+
+  const handleSlingshot = useCallback(() => {
+    setSlingshotting(true);
+  }, []);
+
+  const handleSlingshotComplete = useCallback(() => {
+    router.push("/outer-rim");
+  }, [router]);
+
   return (
     <Ngc404Scene
+      rootRef={rootRef}
       stageRef={stageRef}
       glareRef={glareRef}
       titleRef={titleRef}
+      onSlingshot={isFull ? handleSlingshot : undefined}
+      slingshotting={slingshotting}
       fxLayer={
-        experienceMode === "full" ? (
+        isFull ? (
           <Ngc404Fx
+            rootRef={rootRef}
             stageRef={stageRef}
             glareRef={glareRef}
             titleRef={titleRef}
+            slingshotting={slingshotting}
+            onSlingshotComplete={handleSlingshotComplete}
           />
         ) : null
       }
