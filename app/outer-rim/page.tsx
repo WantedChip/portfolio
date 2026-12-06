@@ -1,57 +1,18 @@
-"use client";
-
 /**
- * app/outer-rim/page.tsx — Outer Rim: Gravitational Drift & Signal Intercept
+ * app/outer-rim/page.tsx — Outer Rim: Gravitational Drift & Signal Intercept (Server Component)
  *
- * Implements the Rule #9 Scene/Fx split:
- *   - Reduced motion (default until opted in): renders static OuterRimScene with
- *     briefing schematic and an explicit LAUNCH SIMULATION opt-in button.
- *   - Motion permitted OR post-opt-in: dynamically loads OuterRimFx via
- *     next/dynamic(..., { ssr: false }) so reduced-motion users never download the
- *     Canvas simulation chunk unless they opt in.
+ * Exports route-specific metadata and renders `OuterRimClient`.
  */
 
-import { useCallback, useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { useSiteMode } from "@/components/console/site-mode-context";
-import { OuterRimScene } from "@/components/outer-rim/outer-rim-scene";
+import type { Metadata } from "next";
+import { OuterRimClient } from "@/components/outer-rim/outer-rim-client";
 
-const OuterRimFx = dynamic(
-  () =>
-    import("@/components/outer-rim/outer-rim-fx").then(
-      (mod) => mod.OuterRimFx,
-    ),
-  { ssr: false },
-);
+export const metadata: Metadata = {
+  title: "Outer Rim — Gravitational Drift",
+  description:
+    "Outer Rim sector: gravitational slingshot and signal intercept vector simulation beyond NGC-404.",
+};
 
 export default function OuterRimPage() {
-  const router = useRouter();
-  const { reducedMotion } = useSiteMode();
-  const [launched, setLaunched] = useState(false);
-  const [exitingHome, setExitingHome] = useState(false);
-
-  const handleExitComplete = useCallback(() => {
-    router.push("/");
-  }, [router]);
-
-  const handleExitHome = useCallback(() => {
-    if (reducedMotion) {
-      router.push("/");
-      return;
-    }
-    setExitingHome(true);
-  }, [reducedMotion, router]);
-
-  if (reducedMotion && !launched) {
-    return <OuterRimScene onLaunchSimulation={() => setLaunched(true)} />;
-  }
-
-  return (
-    <OuterRimFx
-      exitingHome={exitingHome}
-      onExitHome={handleExitHome}
-      onExitComplete={handleExitComplete}
-    />
-  );
+  return <OuterRimClient />;
 }

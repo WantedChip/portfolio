@@ -11,11 +11,11 @@
 import type { Metadata } from "next";
 import { GalaxyMap } from "@/components/galaxy/galaxy-map";
 import { CurrentOrbitStrip } from "@/components/galaxy/current-orbit-strip";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export const metadata: Metadata = {
-  title: "Soham — Portfolio",
-  description:
-    "The intersection of human curiosity and raw engineering. Explore projects and tools in orbit.",
+  title: SITE_CONFIG.title,
+  description: SITE_CONFIG.homeDescription,
 };
 
 export default function HomePage() {

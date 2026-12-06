@@ -8,6 +8,7 @@ import { QuasarAnchor } from "@/components/console/quasar-anchor";
 import { Nav } from "@/components/console/nav";
 import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { AudioToggle } from "@/components/console/audio-toggle";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 // ── Display / Headings ────────────────────────────────────────────────────────
 const fraunces = Fraunces({
@@ -32,12 +33,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_CONFIG.liveUrl),
   title: {
-    default: "Soham — Portfolio",
-    template: "%s | Soham",
+    default: SITE_CONFIG.title,
+    template: SITE_CONFIG.titleTemplate,
   },
-  description:
-    "The intersection of human curiosity and raw engineering. Projects, tools, and ideas in orbit.",
+  description: SITE_CONFIG.description,
 };
 
 export default function RootLayout({

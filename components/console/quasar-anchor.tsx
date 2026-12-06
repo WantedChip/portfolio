@@ -14,6 +14,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isGameRoute } from "@/lib/game-routes";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export function QuasarAnchor() {
   const pathname = usePathname();
@@ -22,7 +23,7 @@ export function QuasarAnchor() {
   return (
     <Link
       href="/"
-      aria-label="Home — portfolio root"
+      aria-label={`${SITE_CONFIG.operatorHandle} — Home`}
       className="group fixed left-6 top-6 z-40 flex items-center gap-3 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
       style={
         {
@@ -97,7 +98,7 @@ export function QuasarAnchor() {
         className="font-display text-base tracking-wide transition-opacity duration-200 group-hover:opacity-80"
         style={{ color: "var(--text-primary)" }}
       >
-        Soham
+        {SITE_CONFIG.operatorHandle}
       </span>
     </Link>
   );

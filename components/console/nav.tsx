@@ -30,19 +30,9 @@ import { useSiteMode } from "@/components/console/site-mode-context";
 import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { useGSAP, gsap } from "@/lib/motion";
 import { isGameRoute } from "@/lib/game-routes";
+import { NAV_ROUTES } from "@/lib/site-config";
 
-// ── Nav items ─────────────────────────────────────────────────────────────────
-
-const NAV_ITEMS = [
-  { label: "Home",     href: "/",        code: "~" },
-  { label: "Projects", href: "/projects", code: "01" },
-  { label: "Tools",    href: "/tools",    code: "02" },
-  { label: "About",    href: "/about",    code: "03" },
-  { label: "Resume",   href: "/resume",   code: "04" },
-  { label: "Log",      href: "/log",      code: "05" },
-  { label: "Contact",  href: "/contact",  code: "06" },
-  { label: "Manual",   href: "/manual",   code: "07" },
-] as const;
+// ── Nav items sourced from lib/site-config.ts ─────────────────────────────────
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -276,7 +266,7 @@ export function Nav() {
 
         {/* Nav links */}
         <nav className="flex flex-col px-4 pt-4 gap-1">
-          {NAV_ITEMS.map(({ label, href, code }) => {
+          {NAV_ROUTES.map(({ label, href, code }) => {
             const isActive =
               href === "/" ? pathname === "/" : pathname.startsWith(href);
 
