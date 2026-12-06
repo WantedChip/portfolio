@@ -1,0 +1,241 @@
+"use client";
+
+/**
+ * components/solar-system/solar-system-scene.tsx
+ *
+ * Phase 14C — Oblique Orbital Stage (Scene layer, Rule #9 + D7).
+ *
+ * Standing Scene/Fx rules:
+ *   - ZERO GSAP imports and ZERO `SolarSystemFx` imports.
+ *   - Complete, standalone static experience under `reducedMotion`:
+ *     (a) Paints the oblique solar system `<canvas>` ONCE on mount/resize
+ *         (and on static link hover/focus) with all bodies at seeded `restAngle`
+ *         and `time = 0` via `renderObliqueStage` + `drawPlanet2D`.
+ *     (b) Renders a semantic `<ol>` of projects as real keyboard-focusable
+ *         `<Link href="/projects/[slug]">` elements positioned adjacent to
+ *         each body (zero overlapping hitboxes).
+ *   - Exposes `containerRef`, `canvasRef`, `itemRefs`, and `layouts` so
+ *     `SolarSystemFx` attaches to the exact same DOM elements without duplicate
+ *     canvases or React `setState` per frame.
+ */
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import Link from "next/link";
+import { readTokens, type PlanetTokens } from "@/lib/planets/tokens";
+import type { Project } from "@/lib/schemas";
+import { LifecycleBadge } from "./lifecycle-badge";
+import {
+  buildStageLayouts,
+  measureLabelSizes,
+  positionStageLabels,
+  renderObliqueStage,
+  type StageProjectLayout,
+} from "./render-stage";
+
+export interface SolarSystemSceneProps {
+  projects: Project[];
+  containerRef: RefObject<HTMLDivElement | null>;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  itemRefs: MutableRefObject<Map<string, HTMLLIElement>>;
+  layouts?: StageProjectLayout[];
+  hoveredSlug: string | null;
+  onHoverChange?: (slug: string | null) => void;
+  /** True when SolarSystemFx is active and owns ongoing canvas repaints. */
+  activeFx?: boolean;
+  /** Optional Fx layer slot (null under reducedMotion). */
+  fxLayer?: ReactNode;
+  className?: string;
+}
+
+export function SolarSystemScene({
+  projects,
+  containerRef,
+  canvasRef,
+  itemRefs,
+  layouts: externalLayouts,
+  hoveredSlug,
+  onHoverChange,
+  activeFx = false,
+  fxLayer,
+  className = "",
+}: SolarSystemSceneProps) {
+  const tokensRef = useRef<PlanetTokens | null>(null);
+  const monoFontRef = useRef<string>(
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  );
+
+  const internalLayouts = useMemo(
+    () => externalLayouts ?? buildStageLayouts(projects),
+    [externalLayouts, projects],
+  );
+
+  const setItemRef = useCallback(
+    (slug: string) => (el: HTMLLIElement | null) => {
+      if (el) {
+        itemRefs.current.set(slug, el);
+      } else {
+        itemRefs.current.delete(slug);
+      }
+    },
+    [itemRefs],
+  );
+
+  const paintStaticFrame = useCallback(
+    (highlightSlug: string | null) => {
+      const container = containerRef.current;
+      const canvas = canvasRef.current;
+      if (!container || !canvas) return;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(1, Math.round(rect.width || container.clientWidth));
+      const height = Math.max(1, Math.round(rect.height || container.clientHeight));
+      if (width <= 1 || height <= 1) return;
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const pixelW = Math.round(width * dpr);
+      const pixelH = Math.round(height * dpr);
+      if (canvas.width !== pixelW || canvas.height !== pixelH) {
+        canvas.width = pixelW;
+        canvas.height = pixelH;
+      }
+
+      if (!tokensRef.current) {
+        tokensRef.current = readTokens(canvas);
+        const computedMono = window
+          .getComputedStyle(document.documentElement)
+          .getPropertyValue("--font-mono")
+          .trim();
+        if (computedMono) {
+          monoFontRef.current = `${computedMono}, ui-monospace, monospace`;
+        }
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const positions = renderObliqueStage(ctx, {
+        width,
+        height,
+        dpr,
+        tokens: tokensRef.current,
+        layouts: internalLayouts,
+        time: 0,
+        hoveredSlug: highlightSlug,
+        monoFont: monoFontRef.current,
+      });
+
+      const labelSizes = measureLabelSizes(itemRefs.current);
+      positionStageLabels(positions, itemRefs.current, labelSizes, width, height);
+    },
+    [canvasRef, containerRef, internalLayouts, itemRefs],
+  );
+
+  // Paint immediately once on initial mount so there is never a blank frame
+  // while an async Fx chunk is downloading, and reset when projects change.
+  useEffect(() => {
+    paintStaticFrame(hoveredSlug);
+    // Only re-run here when layouts change or on first mount; hover/resize
+    // updates are managed by the static-mode effect below when !activeFx.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [internalLayouts]);
+
+  // Static mode (reducedMotion / no Fx): own ResizeObserver and hover repaints.
+  // When activeFx is true, SolarSystemFx owns resize & per-frame painting.
+  useEffect(() => {
+    if (activeFx) return;
+
+    paintStaticFrame(hoveredSlug);
+
+    const container = containerRef.current;
+    if (!container) return;
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        paintStaticFrame(hoveredSlug);
+      });
+      resizeObserver.observe(container);
+    }
+
+    const handleWindowResize = () => paintStaticFrame(hoveredSlug);
+    window.addEventListener("resize", handleWindowResize);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", handleWindowResize);
+    };
+  }, [activeFx, containerRef, hoveredSlug, paintStaticFrame]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`relative w-full h-full overflow-hidden ${className}`}
+      role="region"
+      aria-label="Oblique orbital solar system of projects"
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="block h-full w-full"
+      />
+
+      {projects.length > 0 ? (
+        <ol
+          aria-label="Projects in orbit"
+          className="pointer-events-none absolute inset-0 m-0 list-none p-0"
+        >
+          {projects.map((project) => {
+            const isHovered = hoveredSlug === project.slug;
+            return (
+              <li
+                key={project.slug}
+                ref={setItemRef(project.slug)}
+                className="pointer-events-none absolute left-0 top-0 will-change-transform"
+              >
+                <Link
+                  href={`/projects/${project.slug}`}
+                  onMouseEnter={() => onHoverChange?.(project.slug)}
+                  onMouseLeave={() => onHoverChange?.(null)}
+                  onFocus={() => onHoverChange?.(project.slug)}
+                  onBlur={() => onHoverChange?.(null)}
+                  className={`pointer-events-auto inline-flex items-center gap-2 border px-2 py-0.5 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 ${
+                    isHovered
+                      ? "border-amber/80 bg-navy/95 text-text-primary"
+                      : "border-text-muted/25 bg-navy/80 text-text-primary hover:border-amber/60"
+                  }`}
+                  style={
+                    {
+                      "--tw-ring-color": "var(--phosphor-amber)",
+                    } as React.CSSProperties
+                  }
+                >
+                  <LifecycleBadge stage={project.lifecycleStage} compact />
+                  <span className="text-amber">{project.catalogNumber}</span>
+                  <span>{project.title}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <p className="plate-label text-text-muted">
+            NO PROJECTS IN ORBIT
+          </p>
+        </div>
+      )}
+
+      {fxLayer}
+    </div>
+  );
+}

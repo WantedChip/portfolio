@@ -167,7 +167,7 @@ code, kbd, samp, pre {
   opacity: 0.6;
 }
 
-/* Phase 11: @keyframes forming-pulse removed — replaced by GSAP tween in forming-body.tsx */
+/* Phase 11: @keyframes forming-pulse removed */
 
 /* =========================================================
    PROSE TYPOGRAPHY (.prose-section)
