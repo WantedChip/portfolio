@@ -3,11 +3,11 @@
 /**
  * components/instruments/instrument-catalog.tsx
  *
- * The main wrapper catalog component for tools.
- * Groups tools by their category, sorting the categories alphabetically,
- * and sorting the individual tools alphabetically by title within each category.
+ * Phase 14E — Instrument Strip Catalog.
  *
- * Designed with a structured equipment ledger aesthetic.
+ * Groups tools by category (sorted alphabetically), sorts tools within each
+ * category alphabetically by title, and renders them over a 24px `--grid-amber`
+ * ruled drafting grid.
  */
 
 import { useMemo } from "react";
@@ -20,13 +20,6 @@ interface InstrumentCatalogProps {
 }
 
 export function InstrumentCatalog({ tools }: InstrumentCatalogProps) {
-  /**
-   * Group and sort tools.
-   * Intentional sorting strategy:
-   * 1. Categories are sorted alphabetically (e.g. Developer Tooling, MCP Infrastructure).
-   * 2. Tools within each category are sorted alphabetically by title.
-   * This logic is documented here to ensure consistent presentation across page mounts and rebuilds.
-   */
   const groupedCategories = useMemo(() => {
     const groups: Record<string, Tool[]> = {};
 
@@ -53,7 +46,14 @@ export function InstrumentCatalog({ tools }: InstrumentCatalogProps) {
   }, [tools]);
 
   return (
-    <div className="w-full">
+    <div
+      className="w-full min-h-[360px]"
+      style={{
+        backgroundImage:
+          "linear-gradient(to right, var(--grid-amber) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-amber) 1px, transparent 1px)",
+        backgroundSize: "24px 24px",
+      }}
+    >
       {groupedCategories.map((group) => (
         <CategoryGroup
           key={group.name}
@@ -67,14 +67,11 @@ export function InstrumentCatalog({ tools }: InstrumentCatalogProps) {
       ))}
 
       {groupedCategories.length === 0 && (
-        <div
-          className="border border-dashed p-8 text-center font-mono text-xs"
-          style={{
-            borderColor: "rgba(255, 180, 84, 0.15)",
-            color: "var(--text-muted)",
-          }}
-        >
-          [SYSTEM_LOG] NO INSTRUMENTS CURRENTLY REGISTERED IN CATALOG.
+        <div className="flex min-h-[360px] flex-col items-center justify-center gap-2 px-6 py-16 text-center">
+          <p className="plate-label text-amber">NO INSTRUMENTS DEPLOYED</p>
+          <p className="font-mono text-xs text-text-muted">
+            Add tool manifests under content/tools/*.md to populate this strip.
+          </p>
         </div>
       )}
     </div>

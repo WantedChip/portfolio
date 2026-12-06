@@ -3,17 +3,15 @@
 /**
  * components/instruments/instrument-row.tsx
  *
- * A single equipment ledger row for an instrument (tool).
- * Prioritizes monospace elements (JetBrains Mono) and data-focused layout.
+ * Phase 14E — Instrument Strip Column.
  *
- * Phase 11 retrofit:
- *   - Scan-line sweep on hover: a thin highlight bar tweened from scaleX(0)
- *     to scaleX(1) on mouseenter, reversed on mouseleave, via GSAP.
- *   - Reduced motion: no tween registered — bar stays invisible.
- *   - useGSAP handles event listener cleanup automatically.
+ * Renders a single vertical spec column on the ruled grid inside a CategoryGroup:
+ *   1. Header: category + title in tracked JetBrains Mono (`plate-label`, >= 11px) + LifecycleBadge
+ *   2. Two-line spec text (`tool.summary` clamp + compact `techStack` summary)
+ *   3. Seeded `<ProbeGlyph>` vector art below on the 24px `--grid-amber` grid
  *
- * Keyboard navigable: wraps standard next/link pointing to /tools/[slug]
- * Reuses the LifecycleBadge from components/solar-system/lifecycle-badge.tsx.
+ * Keeps the GSAP scan-line hover sweep gated strictly on `!reducedMotion`
+ * from `useSiteMode()`. Zero hardcoded hex colors; zero lifecycle branching here.
  */
 
 import { useRef } from "react";
@@ -22,6 +20,7 @@ import { LifecycleBadge } from "../solar-system/lifecycle-badge";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { useGSAP, gsap } from "@/lib/motion";
 import type { Tool } from "@/lib/schemas";
+import { ProbeGlyph } from "./probe-glyph";
 
 interface InstrumentRowProps {
   tool: Tool;
@@ -29,118 +28,100 @@ interface InstrumentRowProps {
 
 export function InstrumentRow({ tool }: InstrumentRowProps) {
   const { reducedMotion } = useSiteMode();
-  const rowRef = useRef<HTMLAnchorElement>(null);
+  const colRef = useRef<HTMLAnchorElement>(null);
   const scanLineRef = useRef<HTMLSpanElement>(null);
 
-  // GSAP scan-line sweep on hover
+  // GSAP scan-line sweep on hover (gated on !reducedMotion)
   useGSAP(
     (context) => {
-      if (reducedMotion || !rowRef.current || !scanLineRef.current) return;
+      if (reducedMotion || !colRef.current || !scanLineRef.current) return;
 
-      const row = rowRef.current;
+      const col = colRef.current;
       const line = scanLineRef.current;
 
-      // Start collapsed
-      gsap.set(line, { scaleX: 0, transformOrigin: "left center" });
+      gsap.set(line, { scaleY: 0, transformOrigin: "top center" });
 
       context.add("enter", () => {
-        gsap.to(line, { scaleX: 1, duration: 0.22, ease: "power1.out" });
+        gsap.to(line, { scaleY: 1, duration: 0.24, ease: "power1.out" });
       });
 
       context.add("leave", () => {
-        gsap.to(line, { scaleX: 0, duration: 0.18, ease: "power1.in" });
+        gsap.to(line, { scaleY: 0, duration: 0.18, ease: "power1.in" });
       });
 
-      row.addEventListener("mouseenter", context.enter);
-      row.addEventListener("mouseleave", context.leave);
+      col.addEventListener("mouseenter", context.enter);
+      col.addEventListener("mouseleave", context.leave);
 
       return () => {
-        row.removeEventListener("mouseenter", context.enter);
-        row.removeEventListener("mouseleave", context.leave);
+        col.removeEventListener("mouseenter", context.enter);
+        col.removeEventListener("mouseleave", context.leave);
       };
     },
     { dependencies: [reducedMotion] },
   );
 
+  const techSummary =
+    tool.techStack.length > 0
+      ? tool.techStack.slice(0, 4).join(" · ")
+      : "STANDALONE MODULE";
+
   return (
     <Link
-      ref={rowRef}
+      ref={colRef}
       href={`/tools/${tool.slug}`}
-      className="group relative flex flex-col gap-4 border p-4 transition-colors duration-150 md:flex-row md:items-center justify-between focus:outline-none focus-visible:ring-1 hover:bg-amber/[0.03] hover:border-amber/25"
-      style={
-        {
-          backgroundColor: "rgba(11, 18, 38, 0.3)",
-          borderColor: "rgba(136, 144, 166, 0.12)",
-          "--tw-ring-color": "var(--phosphor-amber)",
-        } as React.CSSProperties
-      }
+      className="group relative flex flex-col justify-between border-t border-l border-text-muted/20 p-4 sm:p-5 min-h-[290px] transition-colors duration-150 hover:bg-amber/[0.04] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-amber"
     >
-      {/* Scan-line highlight sweep — GSAP animates scaleX on this element */}
+      {/* Scan-line highlight sweep — GSAP animates scaleY on this element */}
       <span
         ref={scanLineRef}
-        className="absolute inset-0 pointer-events-none"
+        className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, rgba(255, 180, 84, 0.06) 0%, rgba(255, 180, 84, 0.02) 60%, transparent 100%)",
-          transformOrigin: "left center",
-          transform: "scaleX(0)",
+            "linear-gradient(180deg, color-mix(in srgb, var(--phosphor-amber) 9%, transparent) 0%, color-mix(in srgb, var(--phosphor-amber) 3%, transparent) 60%, transparent 100%)",
+          transformOrigin: "top center",
+          transform: "scaleY(0)",
         }}
         aria-hidden="true"
       />
 
-      {/* Subtle telemetry status light on left */}
+      {/* Top edge accent bar on hover/focus */}
       <span
-        className="absolute left-0 top-0 bottom-0 w-0.5 transition-all duration-150 group-hover:opacity-100"
-        style={{
-          backgroundColor: "var(--phosphor-amber)",
-          opacity: 0,
-        }}
+        className="pointer-events-none absolute top-0 left-0 right-0 h-0.5 bg-amber opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
         aria-hidden="true"
       />
 
-      {/* Instrument identification and summary */}
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-1.5">
-          <span
-            className="font-mono text-[9px] tracking-widest uppercase px-1.5 py-0.5 border"
-            style={{
-              borderColor: "rgba(255, 180, 84, 0.15)",
-              color: "var(--phosphor-amber)",
-            }}
-          >
+      {/* 1. Header + 2. Spec Readout */}
+      <div className="relative z-10">
+        <div className="flex items-center justify-between gap-2">
+          <span className="plate-label text-amber truncate">
             {tool.category}
           </span>
-          <h3
-            className="font-sans text-sm font-semibold tracking-wide"
-            style={{ color: "var(--text-primary)" }}
-          >
-            {tool.title}
-          </h3>
-          <LifecycleBadge stage={tool.lifecycleStage} compact />
+          <div className="shrink-0">
+            <LifecycleBadge stage={tool.lifecycleStage} />
+          </div>
         </div>
-        <p
-          className="font-mono text-xs line-clamp-1"
-          style={{ color: "var(--text-muted)" }}
-        >
+
+        <h3 className="plate-label mt-1.5 text-sm font-semibold text-text-primary">
+          {tool.title}
+        </h3>
+
+        <p className="mt-2 font-mono text-xs leading-relaxed text-text-muted line-clamp-2 min-h-[2.45rem]">
           {tool.summary}
+        </p>
+
+        <p className="plate-label mt-2 text-text-primary truncate">
+          {techSummary}
         </p>
       </div>
 
-      {/* Tech stack specification chips */}
-      <div className="flex flex-wrap gap-1.5 max-w-xs justify-start md:justify-end shrink-0">
-        {tool.techStack.map((tech) => (
-          <span
-            key={tech}
-            className="font-mono text-[9px] px-2 py-0.5 border"
-            style={{
-              backgroundColor: "rgba(136, 144, 166, 0.04)",
-              borderColor: "rgba(136, 144, 166, 0.1)",
-              color: "var(--text-muted)",
-            }}
-          >
-            {tech}
-          </span>
-        ))}
+      {/* 3. Seeded Probe Glyph on the ruled grid */}
+      <div className="relative z-10 mt-4 pt-3 border-t border-text-muted/15 flex flex-1 items-center justify-center">
+        <ProbeGlyph
+          slug={tool.slug}
+          stage={tool.lifecycleStage}
+          decorative
+          className="w-full max-w-[216px] h-auto transition-transform duration-200 group-hover:scale-[1.02]"
+        />
       </div>
     </Link>
   );

@@ -1,11 +1,11 @@
 /**
  * components/instruments/category-group.tsx
  *
- * Visual group for the instruments catalog.
- * Styled like an equipment ledger section or instrument panel block.
- * Displays the category name, sector telemetry, and count of active instruments.
+ * Phase 14E — Instrument Strip Category Group.
  *
- * Supports zero, one, or many items gracefully without layout breaking.
+ * Displays a crisp divider header bar with sector label and instrument count,
+ * followed by a responsive multi-column strip on medium/wide screens (one column
+ * per tool with hairline dividers) that stacks cleanly on narrow viewports.
  */
 
 import React from "react";
@@ -16,51 +16,52 @@ interface CategoryGroupProps {
   children: React.ReactNode;
 }
 
+function getStripColumnsClass(count: number): string {
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-1 md:grid-cols-2";
+  if (count === 3) return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+  return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+}
+
 export function CategoryGroup({ category, count, children }: CategoryGroupProps) {
+  const gridColsClass = getStripColumnsClass(count);
+
   return (
-    <section 
-      className="mb-8 w-full border border-dashed p-4 md:p-6"
-      style={{
-        backgroundColor: "rgba(11, 18, 38, 0.4)",
-        borderColor: "rgba(255, 180, 84, 0.12)",
-      }}
+    <section
+      className="w-full border-t border-text-muted/25 first:border-t-0"
       aria-label={`Category: ${category}`}
     >
-      {/* Section telemetry header */}
-      <div 
-        className="mb-4 flex items-center justify-between border-b pb-2 font-mono text-xs"
-        style={{ borderColor: "rgba(255, 180, 84, 0.2)" }}
-      >
-        <div className="flex items-center gap-2">
-          {/* Decorative console symbol */}
-          <span style={{ color: "var(--phosphor-amber)" }} aria-hidden="true">
-            [SYS_CAT]
+      {/* Crisp category divider bar */}
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-text-muted/25 bg-navy/85 px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="plate-label text-amber" aria-hidden="true">
+            SECTOR
           </span>
-          <h2 
-            className="text-xs font-semibold tracking-widest uppercase"
-            style={{ color: "var(--text-primary)" }}
-          >
+          <span className="text-text-muted" aria-hidden="true">
+            /
+          </span>
+          <h2 className="plate-label font-semibold text-text-primary">
             {category}
           </h2>
         </div>
-        <span style={{ color: "var(--text-muted)" }}>
-          TOTAL_INST: {count.toString().padStart(2, "0")}
-        </span>
-      </div>
 
-      {/* Rows list wrapper */}
-      <div className="flex flex-col gap-2">
-        {count === 0 ? (
-          <div 
-            className="py-4 font-mono text-xs italic"
-            style={{ color: "var(--text-muted)" }}
-          >
-            NO ACTIVE INSTRUMENTS IN THIS SECTOR
+        <span className="plate-label text-text-muted">
+          UNITS: {count.toString().padStart(2, "0")}
+        </span>
+      </header>
+
+      {/* Equal vertical spec columns with hairline grid dividers */}
+      {count === 0 ? (
+        <div className="px-4 py-8 text-center plate-label text-text-muted">
+          NO ACTIVE INSTRUMENTS IN THIS SECTOR
+        </div>
+      ) : (
+        <div className="overflow-hidden">
+          <div className={`-mt-px -ml-px grid ${gridColsClass}`}>
+            {children}
           </div>
-        ) : (
-          children
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
