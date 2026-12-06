@@ -12,6 +12,8 @@
   /* Background / surface */
   --void-black:     #05060A;
   --deep-navy:      #0B1226;
+  --nebula-blue:    #0E2A5C;  /* wash only, <= 35% opacity */
+  --nebula-blue-hi: #1D4E9E;  /* wash highlight only, <= 18% opacity */
 
   /* Primary accent — console / telemetry */
   --phosphor-amber: #FFB454;
@@ -19,8 +21,14 @@
   /* Secondary accent — active / success states */
   --phosphor-green: #7CFFB2;
 
-  /* Contrast panels — used sparingly */
+  /* Contrast panels & trajectories */
   --parchment:      #EDE6D6;
+  --star-core:      #FFE9B0;
+  --trajectory:     var(--parchment);
+
+  /* Grid & scale bar */
+  --grid-amber:     color-mix(in srgb, var(--phosphor-amber) 20%, transparent);
+  --scale-bar:      linear-gradient(90deg, var(--nebula-blue-hi), var(--nebula-blue) 60%, var(--deep-navy));
 
   /* Reserved — alerts / remnant markers only */
   --signal-red:     #FF5C5C;
@@ -28,11 +36,13 @@
   /* Typography */
   --text-primary:   #E8EAF0;
   --text-muted:     #8890A6;
+  --tracking-title: 0.42em;
+  --tracking-label: 0.08em;
 
-  /* Font variables — populated by next/font in layout.tsx */
-  --font-display: '';   /* Fraunces — headings */
+  /* Font variables — populated by next/font in layout.tsx (Fraunces scoped to /about) */
+  --font-display: var(--font-body), system-ui, sans-serif;
   --font-mono:    '';   /* JetBrains Mono — console/data/telemetry */
-  --font-body:    '';   /* Inter — body copy */
+  --font-body:    '';   /* Inter — body copy & plate titles */
 }
 
 /* =========================================================
@@ -45,12 +55,21 @@
   /* Colors */
   --color-void:           var(--void-black);
   --color-navy:           var(--deep-navy);
+  --color-nebula-blue:    var(--nebula-blue);
+  --color-nebula-blue-hi: var(--nebula-blue-hi);
   --color-amber:          var(--phosphor-amber);
   --color-green:          var(--phosphor-green);
   --color-parchment:      var(--parchment);
+  --color-star-core:      var(--star-core);
+  --color-trajectory:     var(--trajectory);
+  --color-grid-amber:     var(--grid-amber);
   --color-signal:         var(--signal-red);
   --color-text-primary:   var(--text-primary);
   --color-text-muted:     var(--text-muted);
+
+  /* Letter spacing */
+  --tracking-title:       var(--tracking-title);
+  --tracking-label:       var(--tracking-label);
 
   /* Fonts */
   --font-display:  var(--font-display);
@@ -74,9 +93,33 @@ body {
   min-height: 100dvh;
 }
 
-/* Headings use the display/serif font */
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display), Georgia, serif;
+/* Headings default to Inter (Phase 14 D4); Fraunces is scoped to About prose */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+}
+
+/* Plate typography utilities (Phase 14A — CSS tracking, never literal spaces) */
+@layer components {
+  .plate-title {
+    font-family: var(--font-body), system-ui, sans-serif;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-title);
+  }
+
+  .plate-label {
+    font-family: var(--font-mono), 'Courier New', monospace;
+    font-size: max(0.6875rem, 11px);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  .about-prose,
+  .about-prose :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-display), var(--font-body), Georgia, serif;
+  }
 }
 
 /* Code / monospace elements use the mono font */
@@ -144,7 +187,7 @@ code, kbd, samp, pre {
 .prose-section h2,
 .prose-section h3,
 .prose-section h4 {
-  font-family: var(--font-display), Georgia, serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   color: var(--text-primary);
   font-weight: 600;
   line-height: 1.3;

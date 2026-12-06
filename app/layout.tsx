@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, JetBrains_Mono, Inter } from "next/font/google";
+import { JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
 import { SiteModeProvider } from "@/components/console/site-mode-context";
@@ -9,14 +9,6 @@ import { Nav } from "@/components/console/nav";
 import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { AudioToggle } from "@/components/console/audio-toggle";
 import { SITE_CONFIG } from "@/lib/site-config";
-
-// ── Display / Headings ────────────────────────────────────────────────────────
-const fraunces = Fraunces({
-  variable: "--font-display",
-  subsets: ["latin"],
-  axes: ["opsz", "SOFT", "WONK"],
-  display: "swap",
-});
 
 // ── Console / Data / Telemetry ────────────────────────────────────────────────
 const jetbrainsMono = JetBrains_Mono({
@@ -49,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${jetbrainsMono.variable} ${inter.variable} h-full`}
+      className={`${jetbrainsMono.variable} ${inter.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
         <GsapProvider>

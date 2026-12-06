@@ -6,8 +6,16 @@
  */
 
 import type { Metadata } from "next";
+import { Fraunces } from "next/font/google";
 import { ScrollReveal } from "@/components/console/scroll-reveal";
 import { ABOUT_PROFILE } from "@/lib/about";
+
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  axes: ["opsz", "SOFT", "WONK"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Operator Profile",
@@ -17,7 +25,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div
-      className="min-h-dvh px-6 pt-24 pb-16 max-w-2xl mx-auto"
+      className={`${fraunces.variable} min-h-dvh px-6 pt-24 pb-16 max-w-2xl mx-auto`}
       style={{ color: "var(--text-primary)" }}
     >
       {/* Telemetry metadata header */}
@@ -34,7 +42,7 @@ export default function AboutPage() {
       {/* Main text narrative */}
       <div className="space-y-6 font-sans text-sm md:text-base leading-relaxed text-text-muted">
         <ScrollReveal>
-          <section className="space-y-4">
+          <section className="about-prose space-y-4">
             {ABOUT_PROFILE.introParagraphs.map((paragraph, idx) => (
               <p key={idx}>{paragraph}</p>
             ))}
