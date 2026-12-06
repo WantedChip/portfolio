@@ -352,6 +352,7 @@ function persistHighScore(state: OuterRimState) {
 export function updateOuterRimFrame(
   state: OuterRimState,
   controls: OuterRimControls,
+  dtMs = 1000 / 60,
 ): FrameEvents {
   const events: FrameEvents = {
     pulsed: false,
@@ -363,13 +364,14 @@ export function updateOuterRimFrame(
 
   if (state.paused || state.gameOver) return events;
 
+  const dtScale = Math.min(Math.max(dtMs, 0), 50) / (1000 / 60);
   const cfg = DIFFICULTY_CONFIGS[state.difficulty];
   const gravityScale = 1 + (state.sector - 1) * 0.05;
   state.frameCount++;
 
   // 1. Update Gravity Wells animation phase
   for (const well of state.wells) {
-    well.phase += 0.035;
+    well.phase += 0.035 * dtScale;
   }
 
   // 2. Update Probe (rotation, thrust, inverse-distance gravity pull)
@@ -380,6 +382,7 @@ export function updateOuterRimFrame(
     gravityScale,
     state.width,
     state.height,
+    dtScale,
   );
   state.inSlingshotZone = isWithinGravityInfluence(
     state.probe.x,
@@ -394,26 +397,27 @@ export function updateOuterRimFrame(
 
   // 4. Update Pulsar Beacons
   for (const beacon of state.beacons) {
-    beacon.x += beacon.vx;
-    beacon.y += beacon.vy;
-    beacon.phase += 0.055;
+    beacon.x += beacon.vx * dtScale;
+    beacon.y += beacon.vy * dtScale;
+    beacon.phase += 0.055 * dtScale;
     deflectFromEventHorizons(beacon, state.wells, 14);
     wrapEntity(beacon, state.width, state.height);
   }
 
   // 5. Update Void Mines (patrol + gentle damping back to cruising speed after pulse)
   const cruiseSpeed = cfg.mineSpeed * (1 + (state.sector - 1) * 0.08) * 1.45;
+  const mineDamping = Math.pow(0.965, dtScale);
   for (const mine of state.mines) {
-    mine.x += mine.vx;
-    mine.y += mine.vy;
-    mine.angle += mine.spinSpeed;
+    mine.x += mine.vx * dtScale;
+    mine.y += mine.vy * dtScale;
+    mine.angle += mine.spinSpeed * dtScale;
     if (mine.repelledFrames > 0) {
-      mine.repelledFrames--;
+      mine.repelledFrames = Math.max(0, mine.repelledFrames - dtScale);
     }
     const speed = Math.hypot(mine.vx, mine.vy);
     if (speed > cruiseSpeed * 1.4) {
-      mine.vx *= 0.965;
-      mine.vy *= 0.965;
+      mine.vx *= mineDamping;
+      mine.vy *= mineDamping;
     }
     deflectFromEventHorizons(mine, state.wells, 8);
     wrapEntity(mine, state.width, state.height);
@@ -422,33 +426,34 @@ export function updateOuterRimFrame(
   // 6. Update Shockwaves, Particles, Callouts
   for (let i = state.shockwaves.length - 1; i >= 0; i--) {
     const sw = state.shockwaves[i];
-    sw.life--;
-    const progress = 1 - sw.life / sw.maxLife;
+    sw.life -= dtScale;
+    const progress = Math.min(1, Math.max(0, 1 - sw.life / sw.maxLife));
     sw.radius = sw.maxRadius * (0.15 + 0.85 * (1 - (1 - progress) * (1 - progress)));
     if (sw.life <= 0) state.shockwaves.splice(i, 1);
   }
 
+  const particleDamping = Math.pow(0.97, dtScale);
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vx *= 0.97;
-    p.vy *= 0.97;
-    p.life--;
+    p.x += p.vx * dtScale;
+    p.y += p.vy * dtScale;
+    p.vx *= particleDamping;
+    p.vy *= particleDamping;
+    p.life -= dtScale;
     if (p.life <= 0) state.particles.splice(i, 1);
   }
 
   for (let i = state.callouts.length - 1; i >= 0; i--) {
     const c = state.callouts[i];
-    c.y += c.vy;
-    c.life--;
+    c.y += c.vy * dtScale;
+    c.life -= dtScale;
     if (c.life <= 0) state.callouts.splice(i, 1);
   }
 
   // 7. Combo Timer Decay
   if (state.comboTimer > 0) {
-    state.comboTimer--;
-    if (state.comboTimer === 0) {
+    state.comboTimer = Math.max(0, state.comboTimer - dtScale);
+    if (state.comboTimer <= 0) {
       state.comboStreak = 0;
       state.lastMultiplier = 1;
     }
@@ -515,7 +520,7 @@ export function updateOuterRimFrame(
   }
 
   // 9. Check Hazards: Singularity Event Horizons & Void Mines
-  if (state.probe.invulnFrames === 0) {
+  if (state.probe.invulnFrames <= 0) {
     let hitHazard = false;
 
     for (const well of state.wells) {

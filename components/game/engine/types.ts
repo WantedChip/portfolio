@@ -32,6 +32,14 @@ export interface Ship extends Entity {
   angle: number;       // rotation angle in radians
   thrusting: boolean;
   cooldown: number;    // firing cooldown frames remaining
+  invulnFrames: number; // spawn/respawn invulnerability frames remaining
+}
+
+export interface GameFrameEvents {
+  fired: boolean;
+  asteroidDestroyed: boolean;
+  shipDestroyed: boolean;
+  gameOver: boolean;
 }
 
 export interface Asteroid extends Entity {

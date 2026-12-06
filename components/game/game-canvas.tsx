@@ -87,6 +87,9 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
 
   // Draw the current frame onto the canvas (shared by live rAF loop and static redraws)
   const renderScene = useCallback((ctx: CanvasRenderingContext2D, state: GameState) => {
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     const amberColor = amberColorRef.current;
     const greenColor = greenColorRef.current;
 
@@ -183,6 +186,23 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
     );
   }, []);
 
+  // Sync canvas backing buffer with HiDPI devicePixelRatio while keeping logical CSS coordinates
+  const syncCanvasResolution = useCallback(
+    (canvas: HTMLCanvasElement): { w: number; h: number } => {
+      const w = containerRef.current?.clientWidth || canvas.clientWidth || 800;
+      const h = containerRef.current?.clientHeight || canvas.clientHeight || 600;
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { w, h };
+    },
+    [],
+  );
+
   // Initialize / Restart Game (optionally changing difficulty)
   const startNewGame = useCallback(
     (nextDifficulty?: Difficulty) => {
@@ -190,10 +210,7 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
       if (!canvas) return;
 
       const targetDifficulty = nextDifficulty ?? difficulty;
-      const w = containerRef.current?.clientWidth || canvas.width || 800;
-      const h = containerRef.current?.clientHeight || canvas.height || 600;
-      canvas.width = w;
-      canvas.height = h;
+      const { w, h } = syncCanvasResolution(canvas);
 
       if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
@@ -209,7 +226,7 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
       setFinalScore(0);
       setSessionId((n) => n + 1);
     },
-    [clearInputs, difficulty],
+    [clearInputs, difficulty, syncCanvasResolution],
   );
 
   // Toggle Pause/Resume reliably
@@ -252,10 +269,7 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
       if (green) greenColorRef.current = green;
     }
 
-    const w = containerRef.current?.clientWidth || 800;
-    const h = containerRef.current?.clientHeight || 600;
-    canvas.width = w;
-    canvas.height = h;
+    const { w, h } = syncCanvasResolution(canvas);
 
     gameStateRef.current = initGameState(w, h, "standard");
     setSessionId(1);
@@ -320,14 +334,15 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
       }
     };
 
+    const handleWindowBlur = () => {
+      clearInputs();
+    };
+
     const handleResize = () => {
       const currentCanvas = canvasRef.current;
       const state = gameStateRef.current;
       if (!currentCanvas || !state) return;
-      const nw = containerRef.current?.clientWidth || 800;
-      const nh = containerRef.current?.clientHeight || 600;
-      currentCanvas.width = nw;
-      currentCanvas.height = nh;
+      const { w: nw, h: nh } = syncCanvasResolution(currentCanvas);
       state.width = nw;
       state.height = nh;
 
@@ -339,14 +354,16 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
     window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("resize", handleResize);
     };
-  }, [renderScene]);
+  }, [clearInputs, renderScene, syncCanvasResolution]);
 
   // Main requestAnimationFrame loop — completely halted when paused or gameOver
   useEffect(() => {
@@ -364,9 +381,13 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
     if (!canvas || !ctx) return;
 
     let active = true;
+    let lastTime = performance.now();
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (!active) return;
+
+      const dtMs = now - lastTime;
+      lastTime = now;
 
       const current = gameStateRef.current;
       if (!current || current.paused || current.gameOver) {
@@ -381,28 +402,21 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
         fire: keysRef.current.fire || touchStateRef.current.fire,
       };
 
-      const oldBulletCount = current.bullets.length;
-      const oldAsteroidCount = current.asteroids.length;
-      const oldLives = current.lives;
-      const oldGameOver = current.gameOver;
-
-      updateGameFrame(
+      const events = updateGameFrame(
         current,
         activeControls,
         amberColorRef.current,
         greenColorRef.current,
+        dtMs,
       );
 
-      if (current.bullets.length > oldBulletCount) {
+      if (events.fired) {
         soundRefs.current.playFire();
       }
-      if (current.asteroids.length < oldAsteroidCount) {
+      if (events.asteroidDestroyed || events.shipDestroyed) {
         soundRefs.current.playExplosion();
       }
-      if (current.lives < oldLives) {
-        soundRefs.current.playExplosion();
-      }
-      if (current.gameOver && !oldGameOver) {
+      if (events.gameOver) {
         soundRefs.current.playGameOver();
         renderScene(ctx, current);
         setFinalScore(current.score);
@@ -428,6 +442,7 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
 
   return (
     <div ref={containerRef} className="relative w-full h-full select-none overflow-hidden bg-void">
+      <h1 className="sr-only">Observatory Vector Combat Simulation</h1>
       <canvas ref={canvasRef} className="block w-full h-full" />
 
       {/* Top HUD Bar — Dedicated Home button (left), Sim Controls (center), Difficulty (right) */}
@@ -631,9 +646,10 @@ export function GameCanvas({ onExitHome }: GameCanvasProps) {
         onThrust={(active) => {
           touchStateRef.current.thrust = active;
         }}
-        onFire={(active) => {
+        onAction={(active) => {
           touchStateRef.current.fire = active;
         }}
+        actionLabel="FIRE"
       />
     </div>
   );

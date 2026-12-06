@@ -29,7 +29,7 @@ export function OuterRimScene({ onLaunchSimulation }: OuterRimSceneProps) {
         <header className="mb-6 flex flex-col items-center text-center">
           <span
             className="font-mono text-xs uppercase tracking-[0.26em]"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.8 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             SECTOR // OUTER_RIM
           </span>

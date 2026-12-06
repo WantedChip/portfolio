@@ -26,7 +26,7 @@ import {
 } from "react";
 import { ObservatoryTransition } from "@/components/console/observatory-transition";
 import { useSound } from "@/lib/audio";
-import { TouchControls } from "./touch-controls";
+import { TouchControls } from "@/components/game/touch-controls";
 import {
   Difficulty,
   OuterRimState,
@@ -132,6 +132,9 @@ export function OuterRimFx({
 
   const renderScene = useCallback(
     (ctx: CanvasRenderingContext2D, state: OuterRimState) => {
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       const p = paletteRef.current;
 
       // Background void fill
@@ -502,7 +505,7 @@ export function OuterRimFx({
         hudLeftY + 15,
       );
 
-      const pulseReady = state.probe.pulseCooldown === 0;
+      const pulseReady = state.probe.pulseCooldown <= 0;
       const pulsePct = Math.round(
         (1 - state.probe.pulseCooldown / state.probe.pulseMaxCooldown) * 100,
       );
@@ -531,16 +534,29 @@ export function OuterRimFx({
     [],
   );
 
+  const syncCanvasResolution = useCallback(
+    (canvas: HTMLCanvasElement): { w: number; h: number } => {
+      const w = containerRef.current?.clientWidth || canvas.clientWidth || 800;
+      const h = containerRef.current?.clientHeight || canvas.clientHeight || 600;
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { w, h };
+    },
+    [],
+  );
+
   const startNewGame = useCallback(
     (nextDifficulty?: Difficulty) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
 
       const targetDifficulty = nextDifficulty ?? difficulty;
-      const w = containerRef.current?.clientWidth || canvas.width || 800;
-      const h = containerRef.current?.clientHeight || canvas.height || 600;
-      canvas.width = w;
-      canvas.height = h;
+      const { w, h } = syncCanvasResolution(canvas);
 
       if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
@@ -558,7 +574,7 @@ export function OuterRimFx({
       setFinalSector(1);
       setSessionId((n) => n + 1);
     },
-    [clearInputs, difficulty],
+    [clearInputs, difficulty, syncCanvasResolution],
   );
 
   const togglePause = useCallback(() => {
@@ -605,10 +621,7 @@ export function OuterRimFx({
       };
     }
 
-    const w = containerRef.current?.clientWidth || 800;
-    const h = containerRef.current?.clientHeight || 600;
-    canvas.width = w;
-    canvas.height = h;
+    const { w, h } = syncCanvasResolution(canvas);
 
     gameStateRef.current = initOuterRimState(w, h, "standard");
     setSessionId(1);
@@ -682,10 +695,7 @@ export function OuterRimFx({
       const currentCanvas = canvasRef.current;
       const state = gameStateRef.current;
       if (!currentCanvas || !state) return;
-      const nw = containerRef.current?.clientWidth || 800;
-      const nh = containerRef.current?.clientHeight || 600;
-      currentCanvas.width = nw;
-      currentCanvas.height = nh;
+      const { w: nw, h: nh } = syncCanvasResolution(currentCanvas);
       state.width = nw;
       state.height = nh;
 
@@ -706,7 +716,7 @@ export function OuterRimFx({
       window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("resize", handleResize);
     };
-  }, [clearInputs, renderScene]);
+  }, [clearInputs, renderScene, syncCanvasResolution]);
 
   // Main requestAnimationFrame loop — strictly cancelled when paused, gameOver, or unmounted
   useEffect(() => {
@@ -724,9 +734,13 @@ export function OuterRimFx({
     if (!canvas || !ctx) return;
 
     let active = true;
+    let lastTime = performance.now();
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (!active) return;
+
+      const dtMs = now - lastTime;
+      lastTime = now;
 
       const current = gameStateRef.current;
       if (!current || current.paused || current.gameOver) {
@@ -741,7 +755,7 @@ export function OuterRimFx({
         pulse: keysRef.current.pulse || touchStateRef.current.pulse,
       };
 
-      const events = updateOuterRimFrame(current, activeControls);
+      const events = updateOuterRimFrame(current, activeControls, dtMs);
 
       if (events.pulsed) soundRefs.current.playPulse();
       if (events.captured) soundRefs.current.playBeacon();
@@ -774,7 +788,8 @@ export function OuterRimFx({
   }, [isPaused, isGameOver, sessionId, renderScene]);
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-void">
+    <div className="relative h-dvh w-full overflow-hidden bg-void">
+      <h1 className="sr-only">Outer Rim — Gravitational Drift Simulation</h1>
       <ObservatoryTransition
         sectorLabel="SECTOR_OUTER_RIM // GRAVITY_WELL_LOCK"
         exiting={exitingHome}
@@ -950,11 +965,12 @@ export function OuterRimFx({
           onThrust={(active) => {
             touchStateRef.current.thrust = active;
           }}
-          onPulse={(active) => {
+          onAction={(active) => {
             touchStateRef.current.pulse = active;
           }}
+          actionLabel="PULSE"
         />
       </div>
-    </main>
+    </div>
   );
 }

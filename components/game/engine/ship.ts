@@ -22,6 +22,7 @@ export function createShip(x: number, y: number): Ship {
     angle: -Math.PI / 2, // point straight up initially
     thrusting: false,
     cooldown: 0,
+    invulnFrames: 90,
   };
 }
 
@@ -29,26 +30,28 @@ export function updateShip(
   ship: Ship,
   controls: { left: boolean; right: boolean; thrust: boolean },
   width: number,
-  height: number
+  height: number,
+  dtScale = 1,
 ) {
   // 1. Rotate ship
   if (controls.left) {
-    ship.angle -= ROTATION_SPEED;
+    ship.angle -= ROTATION_SPEED * dtScale;
   }
   if (controls.right) {
-    ship.angle += ROTATION_SPEED;
+    ship.angle += ROTATION_SPEED * dtScale;
   }
 
   // 2. Thrust acceleration
   ship.thrusting = controls.thrust;
   if (controls.thrust) {
-    ship.vx += Math.cos(ship.angle) * THRUST_ACCEL;
-    ship.vy += Math.sin(ship.angle) * THRUST_ACCEL;
+    ship.vx += Math.cos(ship.angle) * THRUST_ACCEL * dtScale;
+    ship.vy += Math.sin(ship.angle) * THRUST_ACCEL * dtScale;
   }
 
-  // 3. Apply friction damping
-  ship.vx *= FRICTION;
-  ship.vy *= FRICTION;
+  // 3. Apply frame-rate-independent friction damping
+  const damping = Math.pow(FRICTION, dtScale);
+  ship.vx *= damping;
+  ship.vy *= damping;
 
   // 4. Cap max speed
   const speed = Math.sqrt(ship.vx * ship.vx + ship.vy * ship.vy);
@@ -58,8 +61,8 @@ export function updateShip(
   }
 
   // 5. Update coordinates
-  ship.x += ship.vx;
-  ship.y += ship.vy;
+  ship.x += ship.vx * dtScale;
+  ship.y += ship.vy * dtScale;
 
   // 6. Wrap around screen borders
   const r = ship.radius;
@@ -68,9 +71,12 @@ export function updateShip(
   if (ship.y < -r) ship.y = height + r;
   if (ship.y > height + r) ship.y = -r;
 
-  // 7. Update weapon cooldown
+  // 7. Update weapon cooldown & invulnerability timer
   if (ship.cooldown > 0) {
-    ship.cooldown--;
+    ship.cooldown = Math.max(0, ship.cooldown - dtScale);
+  }
+  if (ship.invulnFrames > 0) {
+    ship.invulnFrames = Math.max(0, ship.invulnFrames - dtScale);
   }
 }
 
@@ -79,8 +85,27 @@ export function drawShip(
   ship: Ship,
   color: string
 ) {
+  // Blink during spawn/respawn invulnerability
+  if (ship.invulnFrames > 0 && Math.floor(ship.invulnFrames / 5) % 2 === 1) {
+    return;
+  }
+
   ctx.save();
   ctx.translate(ship.x, ship.y);
+
+  // Subtle dashed shield ring while invulnerable
+  if (ship.invulnFrames > 0) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(0, 0, ship.radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   ctx.rotate(ship.angle);
 
   // Set line-art styling

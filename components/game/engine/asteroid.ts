@@ -98,9 +98,14 @@ export function spawnAsteroidAtEdge(
   return createAsteroid(x, y, stage, seed + 101, speedMultiplier);
 }
 
-export function updateAsteroid(asteroid: Asteroid, width: number, height: number) {
-  asteroid.x += asteroid.vx;
-  asteroid.y += asteroid.vy;
+export function updateAsteroid(
+  asteroid: Asteroid,
+  width: number,
+  height: number,
+  dtScale = 1,
+) {
+  asteroid.x += asteroid.vx * dtScale;
+  asteroid.y += asteroid.vy * dtScale;
 
   // Screen wrap-around boundary check
   const r = asteroid.radius;

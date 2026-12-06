@@ -6,7 +6,7 @@
  * level waves, and progressive difficulty scaling (preset + wave scaling).
  */
 
-import { Difficulty, DifficultyConfig, GameState } from "./types";
+import { Difficulty, DifficultyConfig, GameFrameEvents, GameState } from "./types";
 import { createShip, updateShip } from "./ship";
 import { createAsteroid, updateAsteroid, spawnAsteroidAtEdge } from "./asteroid";
 import { checkCollision, spawnExplosion } from "./collision";
@@ -109,24 +109,71 @@ function spawnWave(state: GameState) {
 }
 
 /**
- * Executes a single physics frame update.
+ * Searches for safe respawn coordinates clear of active asteroids.
+ */
+function findSafeSpawnPoint(state: GameState): { x: number; y: number } {
+  const marginX = Math.min(80, state.width * 0.15);
+  const marginY = Math.min(80, state.height * 0.18);
+  const candidates: Array<{ x: number; y: number }> = [
+    { x: state.width / 2, y: state.height / 2 },
+  ];
+
+  const cols = 4;
+  const rows = 3;
+  for (let cx = 0; cx < cols; cx++) {
+    for (let cy = 0; cy < rows; cy++) {
+      const x = marginX + ((state.width - marginX * 2) * (cx + 0.5)) / cols;
+      const y = marginY + ((state.height - marginY * 2) * (cy + 0.5)) / rows;
+      candidates.push({ x, y });
+    }
+  }
+
+  let best = candidates[0];
+  let bestScore = -Infinity;
+
+  for (const pt of candidates) {
+    let minClearance = Infinity;
+    for (const ast of state.asteroids) {
+      const d = Math.hypot(pt.x - ast.x, pt.y - ast.y) - ast.radius - 40;
+      if (d < minClearance) minClearance = d;
+    }
+    if (minClearance > bestScore) {
+      bestScore = minClearance;
+      best = pt;
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Executes a single delta-time-normalized physics frame update.
  */
 export function updateGameFrame(
   state: GameState,
   keys: { left: boolean; right: boolean; thrust: boolean; fire: boolean },
   amberColor: string,
   greenColor: string,
-) {
-  if (state.gameOver || state.paused) return;
+  dtMs = 1000 / 60,
+): GameFrameEvents {
+  const events: GameFrameEvents = {
+    fired: false,
+    asteroidDestroyed: false,
+    shipDestroyed: false,
+    gameOver: false,
+  };
 
+  if (state.gameOver || state.paused) return events;
+
+  const dtScale = Math.min(Math.max(dtMs, 0), 50) / (1000 / 60);
   const cfg = DIFFICULTY_CONFIGS[state.difficulty];
   const waveSpeed = cfg.speedMultiplier * (1 + (state.level - 1) * 0.06);
 
   // 1. Update player ship
-  updateShip(state.ship, keys, state.width, state.height);
+  updateShip(state.ship, keys, state.width, state.height, dtScale);
 
   // 2. Fire weapon bullet if requested and cooled down
-  if (keys.fire && state.ship.cooldown === 0) {
+  if (keys.fire && state.ship.cooldown <= 0) {
     const angle = state.ship.angle;
     const noseDist = state.ship.radius + 3;
     const bx = state.ship.x + Math.cos(angle) * noseDist;
@@ -145,14 +192,15 @@ export function updateGameFrame(
     });
 
     state.ship.cooldown = FIRE_COOLDOWN;
+    events.fired = true;
   }
 
   // 3. Update bullets
   for (let i = state.bullets.length - 1; i >= 0; i--) {
     const b = state.bullets[i];
-    b.x += b.vx;
-    b.y += b.vy;
-    b.life--;
+    b.x += b.vx * dtScale;
+    b.y += b.vy * dtScale;
+    b.life -= dtScale;
 
     if (
       b.life <= 0 ||
@@ -167,22 +215,22 @@ export function updateGameFrame(
 
   // 4. Update asteroids
   state.asteroids.forEach((ast) => {
-    updateAsteroid(ast, state.width, state.height);
+    updateAsteroid(ast, state.width, state.height, dtScale);
   });
 
   // 5. Update debris particles
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.life--;
+    p.x += p.vx * dtScale;
+    p.y += p.vy * dtScale;
+    p.life -= dtScale;
     if (p.life <= 0) {
       state.particles.splice(i, 1);
     }
   }
 
   // 6. Spawn occasional extra edge asteroids based on time (difficulty scaling)
-  state.spawnTimer++;
+  state.spawnTimer += dtScale;
   const spawnFrequency = Math.max(
     cfg.spawnBaseFrames - state.level * 25,
     cfg.spawnMinFrames,
@@ -212,6 +260,7 @@ export function updateGameFrame(
       if (checkCollision(b, ast)) {
         state.bullets.splice(i, 1);
         state.asteroids.splice(j, 1);
+        events.asteroidDestroyed = true;
 
         const basePts = ast.stage === 3 ? 100 : ast.stage === 2 ? 150 : 200;
         state.score += Math.round(basePts * cfg.scoreMultiplier);
@@ -234,48 +283,57 @@ export function updateGameFrame(
     }
   }
 
-  // 8. Check Collisions: Ship-to-Asteroid
-  for (let i = state.asteroids.length - 1; i >= 0; i--) {
-    const ast = state.asteroids[i];
-    if (checkCollision(state.ship, ast)) {
-      state.lives--;
+  // 8. Check Collisions: Ship-to-Asteroid (respecting spawn/respawn invulnerability)
+  if (state.ship.invulnFrames <= 0) {
+    for (let i = state.asteroids.length - 1; i >= 0; i--) {
+      const ast = state.asteroids[i];
+      if (checkCollision(state.ship, ast)) {
+        state.lives--;
+        events.shipDestroyed = true;
 
-      state.particles.push(
-        ...spawnExplosion(state.ship.x, state.ship.y, amberColor, 20),
-      );
+        state.particles.push(
+          ...spawnExplosion(state.ship.x, state.ship.y, amberColor, 20),
+        );
 
-      state.asteroids.splice(i, 1);
+        state.asteroids.splice(i, 1);
 
-      if (state.lives <= 0) {
-        state.gameOver = true;
-        if (state.score > state.highScore) {
-          state.highScore = state.score;
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem(
-                "observatory_high_score",
-                state.score.toString(),
-              );
-            } catch {
-              // ignore storage errors
+        if (state.lives <= 0) {
+          state.gameOver = true;
+          events.gameOver = true;
+          if (state.score > state.highScore) {
+            state.highScore = state.score;
+            if (typeof window !== "undefined") {
+              try {
+                localStorage.setItem(
+                  "observatory_high_score",
+                  state.score.toString(),
+                );
+              } catch {
+                // ignore storage errors
+              }
             }
           }
+        } else {
+          const safe = findSafeSpawnPoint(state);
+          state.ship.x = safe.x;
+          state.ship.y = safe.y;
+          state.ship.vx = 0;
+          state.ship.vy = 0;
+          state.ship.angle = -Math.PI / 2;
+          state.ship.invulnFrames = 110;
         }
-      } else {
-        state.ship.x = state.width / 2;
-        state.ship.y = state.height / 2;
-        state.ship.vx = 0;
-        state.ship.vy = 0;
-        state.ship.angle = -Math.PI / 2;
+        break;
       }
-      break;
     }
   }
 
   // 9. Progress Wave Levels if all asteroids are destroyed
-  if (state.asteroids.length === 0) {
+  if (!state.gameOver && state.asteroids.length === 0) {
     state.level++;
     if (state.lives < cfg.maxLives) state.lives++;
+    state.ship.invulnFrames = Math.max(state.ship.invulnFrames, 75);
     spawnWave(state);
   }
+
+  return events;
 }

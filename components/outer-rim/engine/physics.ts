@@ -123,22 +123,24 @@ export function updateProbe(
   gravityScale: number,
   width: number,
   height: number,
+  dtScale = 1,
 ) {
-  if (controls.left) probe.angle -= ROTATION_SPEED;
-  if (controls.right) probe.angle += ROTATION_SPEED;
+  if (controls.left) probe.angle -= ROTATION_SPEED * dtScale;
+  if (controls.right) probe.angle += ROTATION_SPEED * dtScale;
 
   probe.thrusting = controls.thrust;
   if (controls.thrust) {
-    probe.vx += Math.cos(probe.angle) * THRUST_ACCEL;
-    probe.vy += Math.sin(probe.angle) * THRUST_ACCEL;
+    probe.vx += Math.cos(probe.angle) * THRUST_ACCEL * dtScale;
+    probe.vy += Math.sin(probe.angle) * THRUST_ACCEL * dtScale;
   }
 
   const grav = computeGravityPull(probe.x, probe.y, wells, gravityScale);
-  probe.vx += grav.ax;
-  probe.vy += grav.ay;
+  probe.vx += grav.ax * dtScale;
+  probe.vy += grav.ay * dtScale;
 
-  probe.vx *= SPACE_DAMPING;
-  probe.vy *= SPACE_DAMPING;
+  const damping = Math.pow(SPACE_DAMPING, dtScale);
+  probe.vx *= damping;
+  probe.vy *= damping;
 
   const speed = Math.hypot(probe.vx, probe.vy);
   if (speed > MAX_PROBE_SPEED) {
@@ -146,8 +148,8 @@ export function updateProbe(
     probe.vy = (probe.vy / speed) * MAX_PROBE_SPEED;
   }
 
-  probe.x += probe.vx;
-  probe.y += probe.vy;
+  probe.x += probe.vx * dtScale;
+  probe.y += probe.vy * dtScale;
 
   let wrapped = false;
   const r = probe.radius;
@@ -171,8 +173,12 @@ export function updateProbe(
     probe.trail.shift();
   }
 
-  if (probe.invulnFrames > 0) probe.invulnFrames--;
-  if (probe.pulseCooldown > 0) probe.pulseCooldown--;
+  if (probe.invulnFrames > 0) {
+    probe.invulnFrames = Math.max(0, probe.invulnFrames - dtScale);
+  }
+  if (probe.pulseCooldown > 0) {
+    probe.pulseCooldown = Math.max(0, probe.pulseCooldown - dtScale);
+  }
 }
 
 export function spawnParticles(

@@ -16,14 +16,16 @@ interface TouchControlsProps {
   onRotateLeft: (active: boolean) => void;
   onRotateRight: (active: boolean) => void;
   onThrust: (active: boolean) => void;
-  onFire: (active: boolean) => void;
+  onAction: (active: boolean) => void;
+  actionLabel?: string;
 }
 
 export function TouchControls({
   onRotateLeft,
   onRotateRight,
   onThrust,
-  onFire,
+  onAction,
+  actionLabel = "FIRE",
 }: TouchControlsProps) {
   const preventScroll = (e: React.TouchEvent) => {
     if (e.cancelable) e.preventDefault();
@@ -37,11 +39,13 @@ export function TouchControls({
       {/* Rotation inputs — bottom left */}
       <div className="flex gap-2 pointer-events-auto">
         <button
+          type="button"
           onTouchStart={(e) => {
             preventScroll(e);
             onRotateLeft(true);
           }}
           onTouchEnd={() => onRotateLeft(false)}
+          onTouchCancel={() => onRotateLeft(false)}
           onMouseDown={() => onRotateLeft(true)}
           onMouseUp={() => onRotateLeft(false)}
           onMouseLeave={() => onRotateLeft(false)}
@@ -55,11 +59,13 @@ export function TouchControls({
           ◀
         </button>
         <button
+          type="button"
           onTouchStart={(e) => {
             preventScroll(e);
             onRotateRight(true);
           }}
           onTouchEnd={() => onRotateRight(false)}
+          onTouchCancel={() => onRotateRight(false)}
           onMouseDown={() => onRotateRight(true)}
           onMouseUp={() => onRotateRight(false)}
           onMouseLeave={() => onRotateRight(false)}
@@ -77,11 +83,13 @@ export function TouchControls({
       {/* Action inputs — bottom right */}
       <div className="flex gap-2 pointer-events-auto">
         <button
+          type="button"
           onTouchStart={(e) => {
             preventScroll(e);
             onThrust(true);
           }}
           onTouchEnd={() => onThrust(false)}
+          onTouchCancel={() => onThrust(false)}
           onMouseDown={() => onThrust(true)}
           onMouseUp={() => onThrust(false)}
           onMouseLeave={() => onThrust(false)}
@@ -95,22 +103,24 @@ export function TouchControls({
           THRUST
         </button>
         <button
+          type="button"
           onTouchStart={(e) => {
             preventScroll(e);
-            onFire(true);
+            onAction(true);
           }}
-          onTouchEnd={() => onFire(false)}
-          onMouseDown={() => onFire(true)}
-          onMouseUp={() => onFire(false)}
-          onMouseLeave={() => onFire(false)}
-          className="w-14 h-14 border rounded flex items-center justify-center font-mono text-xs font-bold select-none focus:outline-none"
+          onTouchEnd={() => onAction(false)}
+          onTouchCancel={() => onAction(false)}
+          onMouseDown={() => onAction(true)}
+          onMouseUp={() => onAction(false)}
+          onMouseLeave={() => onAction(false)}
+          className="w-14 h-14 border rounded flex items-center justify-center font-mono text-[10px] tracking-wider font-bold select-none focus:outline-none"
           style={{
             borderColor: "rgba(124, 255, 178, 0.4)",
             color: "var(--phosphor-green)",
             backgroundColor: "rgba(5, 6, 10, 0.6)",
           }}
         >
-          FIRE
+          {actionLabel}
         </button>
       </div>
     </div>
