@@ -6,7 +6,7 @@
  * in-HUD navigation controls.
  */
 
-export const GAME_ROUTES = ["/observatory"] as const;
+export const GAME_ROUTES = ["/observatory", "/outer-rim"] as const;
 
 export function isGameRoute(pathname: string | null): boolean {
   if (!pathname) return false;
