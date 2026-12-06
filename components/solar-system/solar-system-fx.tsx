@@ -85,6 +85,7 @@ export function SolarSystemFx({
 
   const angleEntriesRef = useRef<AngleEntry[]>([]);
   const angleMapRef = useRef<Map<string, number>>(new Map());
+  const trajectoryProgressRef = useRef<{ value: number }>({ value: 0 });
   const tweensRef = useRef<gsap.core.Tween[]>([]);
   const latestBodiesRef = useRef<StageBodyPosition[]>([]);
   const labelSizesRef = useRef<Map<string, LabelBoxEstimate>>(new Map());
@@ -131,6 +132,16 @@ export function SolarSystemFx({
       }
 
       angleEntriesRef.current = entries;
+
+      // Animate `supersedes` trajectories from 0 -> 1 on initial mount/reveal
+      trajectoryProgressRef.current.value = 0;
+      const trajectoryTween = gsap.to(trajectoryProgressRef.current, {
+        value: 1,
+        duration: 1.4,
+        ease: "power2.out",
+      });
+      tweens.push(trajectoryTween);
+
       tweensRef.current = tweens;
 
       if (isPausedRef.current) {
@@ -182,7 +193,7 @@ export function SolarSystemFx({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const bodies = renderObliqueStage(ctx, {
+      const { bodies, placements } = renderObliqueStage(ctx, {
         width,
         height,
         dpr,
@@ -192,17 +203,13 @@ export function SolarSystemFx({
         time: elapsedSecRef.current,
         hoveredSlug: hoveredSlugRef.current,
         monoFont: monoFontRef.current,
+        labelSizes: labelSizesRef.current,
+        trajectoryProgress: trajectoryProgressRef.current.value,
       });
 
       latestBodiesRef.current = bodies;
 
-      positionStageLabels(
-        bodies,
-        itemRefs.current,
-        labelSizesRef.current,
-        width,
-        height,
-      );
+      positionStageLabels(placements, itemRefs.current);
     };
 
     const syncDimensions = () => {

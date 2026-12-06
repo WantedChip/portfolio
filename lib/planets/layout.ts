@@ -119,30 +119,129 @@ export function projectObliqueOrbit(
   return { x, y, depth, scale, alpha };
 }
 
+const MONTH_ABBR = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+] as const;
+
+export interface ParsedUtcDate {
+  year: number;
+  month: number; // 0-11
+  day: number; // 1-31
+  timestamp: number;
+}
+
+/**
+ * Parses an ISO or date-like string in UTC so calendar dates never shift
+ * across local timezones. Returns null if unparseable.
+ */
+export function parseUtcDate(dateStr: string): ParsedUtcDate | null {
+  const trimmed = dateStr.trim();
+  if (!trimmed) return null;
+
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]) - 1;
+    const day = isoMatch[3] ? Number(isoMatch[3]) : 1;
+    if (
+      Number.isInteger(year) &&
+      month >= 0 &&
+      month <= 11 &&
+      day >= 1 &&
+      day <= 31
+    ) {
+      const d = new Date(Date.UTC(year, month, day));
+      if (
+        d.getUTCFullYear() === year &&
+        d.getUTCMonth() === month &&
+        d.getUTCDate() === day
+      ) {
+        return { year, month, day, timestamp: d.getTime() };
+      }
+    }
+  }
+
+  const parsed = new Date(trimmed);
+  const ts = parsed.getTime();
+  if (!Number.isFinite(ts)) return null;
+
+  return {
+    year: parsed.getUTCFullYear(),
+    month: parsed.getUTCMonth(),
+    day: parsed.getUTCDate(),
+    timestamp: ts,
+  };
+}
+
+/**
+ * Formats a project date as `{MON YY}` in UTC (e.g., "JAN 26").
+ * Falls back gracefully to "--- --" when unparseable.
+ */
+export function formatCatalogMonthYear(dateStr: string): string {
+  const parsed = parseUtcDate(dateStr);
+  if (!parsed) return "--- --";
+  const mon = MONTH_ABBR[parsed.month];
+  const yy = String(Math.abs(parsed.year) % 100).padStart(2, "0");
+  return `${mon} ${yy}`;
+}
+
+/**
+ * Converts a date string to a UTC fractional year (e.g. "2026-07-02" -> ~2026.5)
+ * for accurate positioning along year-tick scale bars.
+ */
+export function getUtcYearFraction(dateStr: string): number | null {
+  const parsed = parseUtcDate(dateStr);
+  if (!parsed) return null;
+
+  const startOfYear = Date.UTC(parsed.year, 0, 1);
+  const startOfNextYear = Date.UTC(parsed.year + 1, 0, 1);
+  const yearDuration = Math.max(1, startOfNextYear - startOfYear);
+  return parsed.year + (parsed.timestamp - startOfYear) / yearDuration;
+}
+
 /**
  * Computes safe min/max year bounds for scale bars across projects.
- * Falls back to `[startYear - 1, currentYear]` when 0–1 projects or minYear === maxYear.
+ * Falls back cleanly when 0–1 projects or minYear === maxYear.
  */
 export function getProjectYearRange(
   projects: ReadonlyArray<Pick<Project, "startDate">>,
-  currentYear = new Date().getFullYear(),
+  currentYear = new Date().getUTCFullYear(),
 ): { minYear: number; maxYear: number } {
-  const years = projects
-    .map((p) => new Date(p.startDate).getFullYear())
-    .filter((y) => Number.isFinite(y));
+  const parsedDates = projects
+    .map((p) => parseUtcDate(p.startDate))
+    .filter((d): d is ParsedUtcDate => d !== null);
 
-  if (years.length === 0) {
+  if (parsedDates.length === 0) {
     return { minYear: currentYear - 1, maxYear: currentYear };
   }
 
-  const minY = Math.min(...years);
-  const maxY = Math.max(...years);
+  let minY = Infinity;
+  let maxCeilingY = -Infinity;
+  for (let i = 0; i < parsedDates.length; i++) {
+    const d = parsedDates[i];
+    if (d.year < minY) minY = d.year;
+    // If a project starts after Jan 1 of its year, extend the ceiling to year + 1
+    // so the scale bar covers the full calendar year without clamping markers.
+    const ceilY = d.month > 0 || d.day > 1 ? d.year + 1 : d.year;
+    if (ceilY > maxCeilingY) maxCeilingY = ceilY;
+  }
 
-  if (years.length <= 1 || minY === maxY) {
+  if (parsedDates.length <= 1 || minY >= maxCeilingY) {
     const safeMin = minY - 1;
-    const safeMax = Math.max(currentYear, minY + 1);
+    const safeMax = Math.max(currentYear + 1, minY + 1);
     return { minYear: safeMin, maxYear: safeMax };
   }
 
-  return { minYear: minY, maxYear: maxY };
+  return { minYear: minY, maxYear: maxCeilingY };
 }

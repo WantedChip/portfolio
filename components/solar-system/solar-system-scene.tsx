@@ -29,6 +29,7 @@ import {
   type RefObject,
 } from "react";
 import Link from "next/link";
+import { formatCatalogMonthYear } from "@/lib/planets/layout";
 import { readTokens, type PlanetTokens } from "@/lib/planets/tokens";
 import type { Project } from "@/lib/schemas";
 import { LifecycleBadge } from "./lifecycle-badge";
@@ -123,7 +124,8 @@ export function SolarSystemScene({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const positions = renderObliqueStage(ctx, {
+      const labelSizes = measureLabelSizes(itemRefs.current);
+      const { placements } = renderObliqueStage(ctx, {
         width,
         height,
         dpr,
@@ -132,10 +134,11 @@ export function SolarSystemScene({
         time: 0,
         hoveredSlug: highlightSlug,
         monoFont: monoFontRef.current,
+        labelSizes,
+        trajectoryProgress: 1,
       });
 
-      const labelSizes = measureLabelSizes(itemRefs.current);
-      positionStageLabels(positions, itemRefs.current, labelSizes, width, height);
+      positionStageLabels(placements, itemRefs.current);
     },
     [canvasRef, containerRef, internalLayouts, itemRefs],
   );
@@ -196,6 +199,7 @@ export function SolarSystemScene({
         >
           {projects.map((project) => {
             const isHovered = hoveredSlug === project.slug;
+            const monYy = formatCatalogMonthYear(project.startDate);
             return (
               <li
                 key={project.slug}
@@ -208,10 +212,10 @@ export function SolarSystemScene({
                   onMouseLeave={() => onHoverChange?.(null)}
                   onFocus={() => onHoverChange?.(project.slug)}
                   onBlur={() => onHoverChange?.(null)}
-                  className={`pointer-events-auto inline-flex items-center gap-2 border px-2 py-0.5 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 ${
+                  className={`pointer-events-auto inline-flex items-center gap-2 border px-2 py-1 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 ${
                     isHovered
                       ? "border-amber/80 bg-navy/95 text-text-primary"
-                      : "border-text-muted/25 bg-navy/80 text-text-primary hover:border-amber/60"
+                      : "border-text-muted/25 bg-navy/85 text-text-primary hover:border-amber/60"
                   }`}
                   style={
                     {
@@ -220,8 +224,14 @@ export function SolarSystemScene({
                   }
                 >
                   <LifecycleBadge stage={project.lifecycleStage} compact />
-                  <span className="text-amber">{project.catalogNumber}</span>
-                  <span>{project.title}</span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="tracking-[var(--tracking-label)] text-amber">
+                      {project.catalogNumber} · {monYy}
+                    </span>
+                    <span className="tracking-[var(--tracking-label)] text-text-primary">
+                      {project.title}
+                    </span>
+                  </span>
                 </Link>
               </li>
             );
