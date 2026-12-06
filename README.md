@@ -9,8 +9,9 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38B2AC?logo=tailwind-css)
+![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
 
-[**Live Preview**](https://portfolio-sohamlabs.vercel.app/) · [Projects](#projects) · [Deployment](#hosting--deployment)
+[**Live Preview**](https://portfolio-sohamlabs.vercel.app/) · [Projects](#projects) · [Deployment](#hosting--deployment) · [License](#license)
 
 </div>
 
@@ -33,6 +34,14 @@ A personal portfolio styled as an interactive retro-futuristic telemetry console
 
 ---
 
+## Projects
+
+Projects live as orbiting bodies in the Solar System view, catalogued by lifecycle stage
+(In Drift → Nebula → Forming → Active → Remnant) rather than a flat list. Browse them live at
+[portfolio-sohamlabs.vercel.app/projects](https://portfolio-sohamlabs.vercel.app/projects).
+
+---
+
 ## ☁️ Hosting & Deployment (Vercel)
 
 This application is deployed on **Vercel** with zero configuration — just connect the GitHub repo.
@@ -46,3 +55,9 @@ npm run dev
 # Build production bundle
 npm run build
 ```
+
+---
+
+## License
+
+This project is licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE) for details.
