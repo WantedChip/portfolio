@@ -12,7 +12,7 @@
  *   different effect per section just because GSAP makes it easy to do.
  *   Powerful tooling doesn't change the restraint principle.
  *
- * Calm Mode: no animation — content is immediately visible.
+ * Reduced motion: no animation — content is immediately visible.
  *
  * Usage:
  *   <ScrollReveal>
@@ -35,16 +35,15 @@ interface ScrollRevealProps {
 }
 
 export function ScrollReveal({ children, className, delay = 0 }: ScrollRevealProps) {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
       if (!containerRef.current) return;
 
-      if (isCalm) {
-        // Calm Mode: immediately fully visible
+      if (reducedMotion) {
+        // Reduced motion: immediately fully visible
         gsap.set(containerRef.current, { opacity: 1, y: 0 });
         return;
       }
@@ -67,7 +66,7 @@ export function ScrollReveal({ children, className, delay = 0 }: ScrollRevealPro
         },
       });
     },
-    { dependencies: [isCalm, delay], scope: containerRef },
+    { dependencies: [reducedMotion, delay], scope: containerRef },
   );
 
   return (

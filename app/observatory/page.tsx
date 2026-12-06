@@ -4,8 +4,8 @@
  * app/observatory/page.tsx — The Game: Vector Combat Simulation
  *
  * Phase 8 + Task 1 enhancements:
- *   - Checks SiteModeContext for Calm Mode calibration.
- *   - If Calm Mode: gates entry with an explicit opt-in warning screen.
+ *   - Checks SiteModeContext for OS reducedMotion preference.
+ *   - If reducedMotion: gates entry with an explicit opt-in warning screen.
  *   - Active simulation launches full-viewport GameCanvas (QuasarAnchor and Nav
  *     hamburger are hidden via lib/game-routes.ts) with dedicated ObservatoryTransition
  *     enter/exit animations and a dedicated Return Home control.
@@ -20,8 +20,7 @@ import { ObservatoryTransition } from "@/components/console/observatory-transiti
 
 export default function ObservatoryPage() {
   const router = useRouter();
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const [playAnyway, setPlayAnyway] = useState(false);
   const [exitingHome, setExitingHome] = useState(false);
 
@@ -30,15 +29,15 @@ export default function ObservatoryPage() {
   }, [router]);
 
   const handleExitHome = useCallback(() => {
-    if (isCalm) {
+    if (reducedMotion) {
       router.push("/");
       return;
     }
     setExitingHome(true);
-  }, [isCalm, router]);
+  }, [reducedMotion, router]);
 
-  // Sensory warning gate under Calm Mode calibration
-  if (isCalm && !playAnyway) {
+  // Sensory warning gate when reducedMotion is active
+  if (reducedMotion && !playAnyway) {
     return (
       <div
         className="min-h-dvh flex items-center justify-center p-6 bg-void"
@@ -74,7 +73,7 @@ export default function ObservatoryPage() {
               THE OBSERVATORY VECTOR SIMULATION CONTAINS HIGH-VELOCITY MOTION
               VECTORS AND TRANSITIONS.
             </p>
-            <p>WORKSPACE CALIBRATION IS CURRENTLY SET TO [CALM_MODE].</p>
+            <p>OS REDUCED MOTION PREFERENCE IS CURRENTLY ACTIVE.</p>
           </div>
 
           {/* Gated choices */}

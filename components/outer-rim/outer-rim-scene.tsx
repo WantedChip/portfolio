@@ -8,7 +8,7 @@
  * Standing Scene/Fx pattern (Rule #9):
  *   - Pure static Calm Mode / briefing experience.
  *   - ZERO motion, ZERO <canvas>, ZERO GSAP imports.
- *   - NEVER reads experienceMode or imports outer-rim-fx.tsx.
+ *   - NEVER reads reducedMotion or imports outer-rim-fx.tsx.
  *   - Uses CSS custom properties / Tailwind theme tokens only (zero hardcoded hex).
  */
 

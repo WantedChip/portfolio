@@ -6,10 +6,10 @@
  * Phase 12 + Task 3. Next.js built-in 404 convention for any unmatched coordinate.
  *
  * Implements the Scene/Fx split:
- *   - Ngc404Scene renders unconditionally as the complete Calm Mode experience.
+ *   - Ngc404Scene renders unconditionally as the complete static/reduced-motion experience.
  *   - Ngc404Fx is dynamically imported with ssr: false and mounted ONLY when
- *     experienceMode === "full", ensuring Calm Mode users never download the Fx chunk.
- *   - In Full Experience, triggering Mirach's slingshot plays a gravitational throw
+ *     !reducedMotion, ensuring reduced-motion users never download the Fx chunk.
+ *   - When motion is permitted, triggering Mirach's slingshot plays a gravitational throw
  *     animation across the cosmos and routes to `/outer-rim`.
  */
 
@@ -26,8 +26,8 @@ const Ngc404Fx = dynamic(
 
 export default function NotFound() {
   const router = useRouter();
-  const { experienceMode } = useSiteMode();
-  const isFull = experienceMode === "full";
+  const { reducedMotion } = useSiteMode();
+  const fxEnabled = !reducedMotion;
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -50,10 +50,10 @@ export default function NotFound() {
       stageRef={stageRef}
       glareRef={glareRef}
       titleRef={titleRef}
-      onSlingshot={isFull ? handleSlingshot : undefined}
+      onSlingshot={fxEnabled ? handleSlingshot : undefined}
       slingshotting={slingshotting}
       fxLayer={
-        isFull ? (
+        fxEnabled ? (
           <Ngc404Fx
             rootRef={rootRef}
             stageRef={stageRef}

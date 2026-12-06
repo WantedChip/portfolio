@@ -6,11 +6,11 @@
  * Dedicated GSAP-driven transition overlay for simulation routes (/observatory
  * and future game sectors).
  *
- * - On enter (Full Experience): sweeps a horizontal oscilloscope scanline and
+ * - On enter (motion permitted): sweeps a horizontal oscilloscope scanline and
  *   collapses a crosshair targeting reticle before fading out.
  * - On exit (`exiting === true`): expands a coordinate disengage flash/iris
  *   and invokes `onExitComplete` to route back home cleanly.
- * - Calm Mode: renders nothing and completes immediately without animation.
+ * - Reduced motion: renders nothing and completes immediately without animation.
  */
 
 import { useRef, useState } from "react";
@@ -22,7 +22,7 @@ interface ObservatoryTransitionProps {
   sectorLabel?: string;
   /** Set true to trigger the exit disengage animation */
   exiting?: boolean;
-  /** Called once the exit animation finishes (or immediately in Calm Mode) */
+  /** Called once the exit animation finishes (or immediately under reduced motion) */
   onExitComplete?: () => void;
 }
 
@@ -31,8 +31,7 @@ export function ObservatoryTransition({
   exiting = false,
   onExitComplete,
 }: ObservatoryTransitionProps) {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const [entered, setEntered] = useState(false);
 
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -40,10 +39,10 @@ export function ObservatoryTransition({
   const reticleRef = useRef<SVGSVGElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
-  // Entry lock-on animation (runs once on mount in Full Experience)
+  // Entry lock-on animation (runs once on mount when motion is permitted)
   useGSAP(
     () => {
-      if (isCalm || entered || exiting) return;
+      if (reducedMotion || entered || exiting) return;
       if (!overlayRef.current) return;
 
       const tl = gsap.timeline({
@@ -85,7 +84,7 @@ export function ObservatoryTransition({
         0.42,
       );
     },
-    { dependencies: [isCalm, entered, exiting] },
+    { dependencies: [reducedMotion, entered, exiting] },
   );
 
   // Exit disengage animation
@@ -93,7 +92,7 @@ export function ObservatoryTransition({
     () => {
       if (!exiting) return;
 
-      if (isCalm) {
+      if (reducedMotion) {
         onExitComplete?.();
         return;
       }
@@ -132,10 +131,10 @@ export function ObservatoryTransition({
         );
       }
     },
-    { dependencies: [exiting, isCalm, onExitComplete] },
+    { dependencies: [exiting, reducedMotion, onExitComplete] },
   );
 
-  if (isCalm || (entered && !exiting)) {
+  if (reducedMotion || (entered && !exiting)) {
     return null;
   }
 

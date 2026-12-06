@@ -11,7 +11,7 @@
  *     → GSAP tween on a plain JS progress object with onUpdate callback.
  *     lerpViewBox / zoomTargetViewBox from orbit-math.ts are still used
  *     as math helpers; only the RAF loop itself is gone.
- *   - Calm Mode: skip animation entirely — navigate immediately (unchanged).
+ *   - Reduced motion: skip animation entirely — navigate immediately (unchanged).
  *
  * SVG coordinate system: 1000 × 600 units (aspect-ratio preserved via
  * viewBox + preserveAspectRatio). Clusters sit at fixed coordinates in this
@@ -19,7 +19,7 @@
  *
  * Non-Negotiable Rule check:
  *   - No WebGL / 3D — pure SVG, 2.5D orthographic ✓
- *   - Respects experienceMode from SiteModeProvider ✓
+ *   - Respects reducedMotion from SiteModeProvider ✓
  *   - No hardcoded hex — all colors via CSS var() ✓
  */
 
@@ -75,8 +75,7 @@ const GALAXIES = [
 
 export function GalaxyMap() {
   const router = useRouter();
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
 
   const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEWBOX);
   const [navigating, setNavigating] = useState(false);
@@ -152,17 +151,17 @@ export function GalaxyMap() {
       if (navigating) return; // debounce double-clicks
       setNavigating(true);
 
-      if (isCalm) {
-        // Calm Mode: navigate immediately — no animation
+      if (reducedMotion) {
+        // Reduced motion: navigate immediately — no animation
         router.push(galaxy.href);
       } else {
-        // Full Experience: zoom then navigate
+        // Motion permitted: zoom then navigate
         animateZoom(galaxy.cx, galaxy.cy, () => {
           router.push(galaxy.href);
         });
       }
     },
-    [navigating, isCalm, router, animateZoom],
+    [navigating, reducedMotion, router, animateZoom],
   );
 
   const currentVBStr = viewBoxToString(viewBox);
@@ -182,7 +181,7 @@ export function GalaxyMap() {
         style={{
           display: "block",
           // Prevent SVG from catching pointer events during animation
-          pointerEvents: navigating && !isCalm ? "none" : "auto",
+          pointerEvents: navigating && !reducedMotion ? "none" : "auto",
         }}
       >
         {/* ── Background starfield ── */}
@@ -246,7 +245,7 @@ export function GalaxyMap() {
           onClick={() => {
             if (navigating) return;
             setNavigating(true);
-            if (isCalm) {
+            if (reducedMotion) {
               router.push("/observatory");
             } else {
               animateZoom(
@@ -265,7 +264,7 @@ export function GalaxyMap() {
               e.preventDefault();
               if (navigating) return;
               setNavigating(true);
-              if (isCalm) {
+              if (reducedMotion) {
                 router.push("/observatory");
               } else {
                 animateZoom(

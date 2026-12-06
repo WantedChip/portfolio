@@ -3,22 +3,20 @@
 /**
  * components/console/site-mode-context.tsx
  *
- * Global context for experience mode and sound state.
+ * Global context for reduced motion, audio, and 2D/3D view mode state.
  * Every component that adds motion or audio MUST consume this context —
  * never decide independently whether to animate (agent-guidelines.md Rule 6).
  *
- * experienceMode: "full" | "calm"
- *   - "full"  → ambient motion + sound permitted
- *   - "calm"  → reduced motion, silent
+ * reducedMotion: boolean
+ *   - Safe SSR default (`false` on server), synced on mount via
+ *     `window.matchMedia("(prefers-reduced-motion: reduce)")` with a live
+ *     `change` listener and cleanup.
  *
  * soundEnabled: boolean
- *   - Can be toggled at any time regardless of experienceMode
- *   - Separate from experienceMode so a Calm user can still opt into sound
+ *   - Default `false`; persisted safely in `sessionStorage` with `try/catch`.
  *
- * On mount:
- *   1. Check prefers-reduced-motion — if true, force "calm" and skip modal entirely.
- *   2. Otherwise check sessionStorage for prior calibration.
- *   3. If no prior calibration found, show the Calibration modal.
+ * viewMode: "2d" | "3d"
+ *   - Derived from the active route via `usePathname()` (`/cosmos` -> "3d", else "2d").
  */
 
 import {
@@ -27,125 +25,89 @@ import {
   useState,
   useEffect,
   useCallback,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export type ExperienceMode = "full" | "calm";
+export type ViewMode = "2d" | "3d";
 
 interface SiteModeState {
-  experienceMode: ExperienceMode;
+  reducedMotion: boolean;
   soundEnabled: boolean;
-  calibrated: boolean;      // false = show modal
-  setExperienceMode: (mode: ExperienceMode) => void;
+  viewMode: ViewMode;
   setSoundEnabled: (enabled: boolean) => void;
-  calibrate: (mode: ExperienceMode, sound: boolean) => void;
 }
 
 // ── Context ───────────────────────────────────────────────────────────────────
 
 const SiteModeContext = createContext<SiteModeState | null>(null);
 
-// ── Storage key ───────────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────────────
 
-const SESSION_KEY = "calibrated";
+const SESSION_KEY = "site_mode_sound";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+function subscribeReducedMotion(callback: () => void): () => void {
+  const mq = window.matchMedia(REDUCED_MOTION_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
+function getReducedMotionServerSnapshot(): boolean {
+  return false;
+}
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
 export function SiteModeProvider({ children }: { children: ReactNode }) {
-  // Start as calibrated + calm (safe default for SSR / before hydration)
-  const [experienceMode, setExperienceModeState] =
-    useState<ExperienceMode>("calm");
+  const pathname = usePathname();
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
   const [soundEnabled, setSoundEnabledState] = useState(false);
-  const [calibrated, setCalibratedState] = useState(true); // suppress modal during SSR
 
+  // Restore session audio preference safely after mount
   useEffect(() => {
-    // 1. Hard floor: OS-level reduced-motion preference
-    const prefersReduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (prefersReduced) {
-      // Force calm, skip modal entirely — respect the user's OS decision.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExperienceModeState("calm");
-      setSoundEnabledState(false);
-      setCalibratedState(true);
-      return;
-    }
-
-    // 2. Check sessionStorage for prior calibration in this session
-    const stored = sessionStorage.getItem(SESSION_KEY);
-    if (stored) {
-      try {
-        const { mode, sound } = JSON.parse(stored) as {
-          mode: ExperienceMode;
-          sound: boolean;
-        };
-        setExperienceModeState(mode);
-        setSoundEnabledState(sound);
-        setCalibratedState(true);
-      } catch {
-        // Corrupted storage — show modal again
-        setCalibratedState(false);
-      }
-    } else {
-      // No prior calibration — trigger modal
-      setCalibratedState(false);
-    }
-  }, []);
-
-  // Called by the Calibration modal on user choice
-  const calibrate = useCallback((mode: ExperienceMode, sound: boolean) => {
-    setExperienceModeState(mode);
-    setSoundEnabledState(sound);
-    setCalibratedState(true);
-    try {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ mode, sound }));
-    } catch {
-      // sessionStorage unavailable (private browsing extreme settings) — silently ignore
-    }
-  }, []);
-
-  const setExperienceMode = useCallback((mode: ExperienceMode) => {
-    setExperienceModeState(mode);
-    // Persist updated choice so a page refresh remembers it
     try {
       const stored = sessionStorage.getItem(SESSION_KEY);
-      const existing = stored ? JSON.parse(stored) : {};
-      sessionStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify({ ...existing, mode }),
-      );
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as { sound?: unknown };
+      if (typeof parsed?.sound === "boolean") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSoundEnabledState(parsed.sound);
+      }
     } catch {
-      /* ignore */
+      // Corrupted or unavailable sessionStorage — keep default false
     }
   }, []);
 
   const setSoundEnabled = useCallback((enabled: boolean) => {
     setSoundEnabledState(enabled);
     try {
-      const stored = sessionStorage.getItem(SESSION_KEY);
-      const existing = stored ? JSON.parse(stored) : {};
-      sessionStorage.setItem(
-        SESSION_KEY,
-        JSON.stringify({ ...existing, sound: enabled }),
-      );
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ sound: enabled }));
     } catch {
-      /* ignore */
+      // sessionStorage unavailable (private browsing extreme settings) — ignore
     }
   }, []);
+
+  const viewMode: ViewMode = pathname?.startsWith("/cosmos") ? "3d" : "2d";
 
   return (
     <SiteModeContext.Provider
       value={{
-        experienceMode,
+        reducedMotion,
         soundEnabled,
-        calibrated,
-        setExperienceMode,
+        viewMode,
         setSoundEnabled,
-        calibrate,
       }}
     >
       {children}

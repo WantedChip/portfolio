@@ -69,7 +69,7 @@ export default function ManualPage() {
         </section>
         </ScrollReveal>
 
-        {/* System calibration */}
+        {/* Motion & View Modes */}
         <ScrollReveal delay={0.05}>
         <section
           className="space-y-3 pt-6 border-t"
@@ -79,10 +79,10 @@ export default function ManualPage() {
             className="font-mono text-xs tracking-widest uppercase font-bold"
             style={{ color: "var(--phosphor-amber)" }}
           >
-            02. System Calibration (Modes)
+            02. Motion &amp; View Modes
           </h2>
           <p>
-            On first visit, the workspace prompts a system calibration. This choice determines the sensory density of the cosmos:
+            Motion density adapts automatically to your Operating System&apos;s <em>Reduced Motion</em> setting without requiring manual setup:
           </p>
           <ul
             className="list-disc pl-5 space-y-2 font-mono text-xs"
@@ -90,20 +90,23 @@ export default function ManualPage() {
           >
             <li>
               <strong style={{ color: "var(--text-primary)" }}>
-                Full Experience:
+                Standard Motion:
               </strong>{" "}
-              Activates custom coordinate transitions, responsive hover loops, and ambient auditory feedback.
+              Enables orbital motion, coordinate transitions, hover scanlines, and optional canvas FX layers.
             </li>
             <li>
               <strong style={{ color: "var(--text-primary)" }}>
-                Calm Mode:
+                OS Reduced Motion:
               </strong>{" "}
-              Limits layout motion. SVG orbits and vectors freeze at static starting coordinates. Auditory feedback is disabled.
+              Automatically pauses orbital loops, skips heavy FX layers, and snaps transitions immediately.
+            </li>
+            <li>
+              <strong style={{ color: "var(--text-primary)" }}>
+                2D | 3D Switcher:
+              </strong>{" "}
+              Available in the bottom-right corner controls and the navigation drawer to toggle between the 2D Star Atlas (<code>/</code>) and the 3D Deep Field sector (<code>/cosmos</code>).
             </li>
           </ul>
-          <p>
-            If your Operating System has <em>Reduced Motion</em> enabled, the workspace automatically calibrates to Calm Mode to protect accessibility.
-          </p>
         </section>
         </ScrollReveal>
 
@@ -120,8 +123,7 @@ export default function ManualPage() {
             03. Auditory Feedback Control
           </h2>
           <p>
-            The persistent audio controller sits fixed in the bottom-right corner. It allows toggle control of the auditory system at any coordinate.
-            Calm Mode users can opt into system audio via this button, and Full Experience users can mute telemetry sounds instantly.
+            The persistent audio controller sits fixed in the bottom-right corner beside the 2D | 3D switcher. It lets you mute or unmute synthesized telemetry audio at any time during your session.
           </p>
         </section>
         </ScrollReveal>

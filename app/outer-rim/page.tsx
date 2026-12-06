@@ -4,10 +4,10 @@
  * app/outer-rim/page.tsx — Outer Rim: Gravitational Drift & Signal Intercept
  *
  * Implements the Rule #9 Scene/Fx split:
- *   - Calm Mode (default until opted in): renders static OuterRimScene with
+ *   - Reduced motion (default until opted in): renders static OuterRimScene with
  *     briefing schematic and an explicit LAUNCH SIMULATION opt-in button.
- *   - Full Experience OR post-opt-in: dynamically loads OuterRimFx via
- *     next/dynamic(..., { ssr: false }) so Calm Mode users never download the
+ *   - Motion permitted OR post-opt-in: dynamically loads OuterRimFx via
+ *     next/dynamic(..., { ssr: false }) so reduced-motion users never download the
  *     Canvas simulation chunk unless they opt in.
  */
 
@@ -27,8 +27,7 @@ const OuterRimFx = dynamic(
 
 export default function OuterRimPage() {
   const router = useRouter();
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const [launched, setLaunched] = useState(false);
   const [exitingHome, setExitingHome] = useState(false);
 
@@ -37,14 +36,14 @@ export default function OuterRimPage() {
   }, [router]);
 
   const handleExitHome = useCallback(() => {
-    if (isCalm) {
+    if (reducedMotion) {
       router.push("/");
       return;
     }
     setExitingHome(true);
-  }, [isCalm, router]);
+  }, [reducedMotion, router]);
 
-  if (isCalm && !launched) {
+  if (reducedMotion && !launched) {
     return <OuterRimScene onLaunchSimulation={() => setLaunched(true)} />;
   }
 

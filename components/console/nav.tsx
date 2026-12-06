@@ -10,7 +10,7 @@
  *   - Panel open/close: GSAP tween (translateX) replacing CSS transition-transform
  *   - Left border reveal: DrawSVGPlugin line-draw on open (oscilloscope aesthetic)
  *   - Backdrop fade: GSAP tween
- *   - Calm Mode: all tweens use duration: 0 via safeTo
+ *   - Reduced motion: all tweens use duration: 0 / instant gsap.set
  *
  * Items: Home, Projects, Tools, About, Resume, Log, Contact, Manual.
  * Game is intentionally NOT listed (per phase-2 spec — it's a hidden route, Phase 8).
@@ -27,6 +27,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSound } from "@/lib/audio";
 import { useSiteMode } from "@/components/console/site-mode-context";
+import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { useGSAP, gsap } from "@/lib/motion";
 import { isGameRoute } from "@/lib/game-routes";
 
@@ -53,8 +54,7 @@ export function Nav() {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const borderLineRef = useRef<SVGLineElement>(null);
   const { play: playBlip } = useSound("/audio/blip.mp3");
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -67,7 +67,7 @@ export function Nav() {
         // Make panel visible before animating so it's accessible
         gsap.set(panelRef.current, { visibility: "visible" });
 
-        if (isCalm) {
+        if (reducedMotion) {
           gsap.set(panelRef.current, { x: 0 });
           if (backdropRef.current) gsap.set(backdropRef.current, { opacity: 1 });
         } else {
@@ -97,7 +97,7 @@ export function Nav() {
           }
         }
       } else {
-        if (isCalm) {
+        if (reducedMotion) {
           gsap.set(panelRef.current, { x: "100%", visibility: "hidden" });
           if (backdropRef.current) gsap.set(backdropRef.current, { opacity: 0 });
         } else {
@@ -117,7 +117,7 @@ export function Nav() {
         }
       }
     },
-    { dependencies: [open, isCalm] },
+    { dependencies: [open, reducedMotion] },
   );
 
   // Close on Escape; trap focus when open
@@ -335,9 +335,18 @@ export function Nav() {
 
         {/* Footer */}
         <div
-          className="mt-auto px-8 pt-6 border-t"
+          className="mt-auto px-8 pt-6 border-t space-y-4"
           style={{ borderColor: "rgba(255, 180, 84, 0.1)" }}
         >
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className="font-mono text-[10px] tracking-widest uppercase"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Sector View
+            </span>
+            <ViewModeToggle variant="nav" tabIndex={open ? 0 : -1} />
+          </div>
           <p
             className="font-mono text-xs"
             style={{ color: "var(--text-muted)", opacity: 0.5 }}

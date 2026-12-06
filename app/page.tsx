@@ -43,8 +43,8 @@ export default function HomePage() {
             <CurrentOrbitStrip />
           </div>
 
-          {/* Bottom-right — reserved for AudioToggle (rendered in layout) */}
-          <div className="w-9 h-9" aria-hidden="true" />
+          {/* Bottom-right — reserved for ViewModeToggle + AudioToggle (rendered in layout) */}
+          <div className="w-28 h-9" aria-hidden="true" />
         </div>
       </div>
     </div>

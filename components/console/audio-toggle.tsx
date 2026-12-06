@@ -4,11 +4,7 @@
  * components/console/audio-toggle.tsx
  *
  * Persistent, always-visible audio mute/unmute control.
- * Fixed in the bottom-right corner.
- *
- * Works regardless of experienceMode:
- *   - A Full Experience user can mute if the environment gets loud.
- *   - A Calm Mode user can opt into sound later without recalibrating.
+ * Mounted in the bottom-right corner controls container alongside ViewModeToggle.
  *
  * Reads and writes `soundEnabled` from SiteModeContext.
  */
@@ -16,27 +12,24 @@
 import { useSiteMode } from "./site-mode-context";
 
 export function AudioToggle() {
-  const { soundEnabled, setSoundEnabled, calibrated } = useSiteMode();
-
-  // Don't render until calibrated — avoids a flash during SSR hydration
-  if (!calibrated) return null;
+  const { soundEnabled, setSoundEnabled } = useSiteMode();
 
   const label = soundEnabled ? "Mute audio" : "Unmute audio";
 
   return (
     <button
       id="audio-toggle"
+      type="button"
       onClick={() => setSoundEnabled(!soundEnabled)}
       aria-label={label}
       aria-pressed={soundEnabled}
       title={label}
-      className="fixed bottom-6 right-6 z-40 flex h-9 w-9 items-center justify-center border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
+      className="flex h-9 w-9 items-center justify-center border bg-navy transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
       style={
         {
-          backgroundColor: "var(--deep-navy)",
           borderColor: soundEnabled
-            ? "rgba(255, 180, 84, 0.4)"
-            : "rgba(136, 144, 166, 0.3)",
+            ? "color-mix(in srgb, var(--phosphor-amber) 45%, transparent)"
+            : "color-mix(in srgb, var(--text-muted) 30%, transparent)",
           "--tw-ring-color": "var(--phosphor-amber)",
           "--tw-ring-offset-color": "var(--void-black)",
         } as React.CSSProperties

@@ -13,10 +13,12 @@
  */
 
 import { useState } from "react";
+import { useSiteMode } from "@/components/console/site-mode-context";
 
 type Category = "general" | "game" | "ux" | "bug";
 
 export default function ContactPage() {
+  const { reducedMotion } = useSiteMode();
   // Form state
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -278,7 +280,10 @@ export default function ContactPage() {
 
               {/* Difficulty Rating (Conditional) */}
               {category === "game" && (
-                <div className="flex flex-col gap-1 border-l-2 pl-3 py-1 animate-pulse" style={{ borderColor: "var(--phosphor-amber)" }}>
+                <div
+                  className={`flex flex-col gap-1 border-l-2 pl-3 py-1${reducedMotion ? "" : " animate-pulse"}`}
+                  style={{ borderColor: "var(--phosphor-amber)" }}
+                >
                   <label
                     htmlFor="difficulty"
                     className="font-mono text-[10px] uppercase text-text-muted"

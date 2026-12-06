@@ -9,7 +9,7 @@
  * Phase 11 retrofit:
  *   - Scan-line sweep on hover: a thin highlight bar tweened from scaleX(0)
  *     to scaleX(1) on mouseenter, reversed on mouseleave, via GSAP.
- *   - Calm Mode: no tween registered — bar stays invisible.
+ *   - Reduced motion: no tween registered — bar stays invisible.
  *   - useGSAP handles event listener cleanup automatically.
  *
  * Keyboard navigable: wraps standard next/link pointing to /tools/[slug]
@@ -28,15 +28,14 @@ interface InstrumentRowProps {
 }
 
 export function InstrumentRow({ tool }: InstrumentRowProps) {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const rowRef = useRef<HTMLAnchorElement>(null);
   const scanLineRef = useRef<HTMLSpanElement>(null);
 
   // GSAP scan-line sweep on hover
   useGSAP(
     (context) => {
-      if (isCalm || !rowRef.current || !scanLineRef.current) return;
+      if (reducedMotion || !rowRef.current || !scanLineRef.current) return;
 
       const row = rowRef.current;
       const line = scanLineRef.current;
@@ -60,7 +59,7 @@ export function InstrumentRow({ tool }: InstrumentRowProps) {
         row.removeEventListener("mouseleave", context.leave);
       };
     },
-    { dependencies: [isCalm] },
+    { dependencies: [reducedMotion] },
   );
 
   return (

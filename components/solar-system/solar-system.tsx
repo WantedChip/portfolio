@@ -11,8 +11,8 @@
  *   - GSAP MotionPathPlugin drives each body along its orbit <circle> path
  *   - Each orbit circle gets a unique id (orbit-ring-{slug}) as the path target
  *   - Body groups are moved via GSAP tweens on wrapper <g> elements
- *   - Calm Mode: gsap.set to starting position, no tween
- *   - Remnant bodies: same as Calm Mode (always frozen)
+ *   - Reduced motion: gsap.set to starting position, no tween
+ *   - Remnant bodies: same as reduced motion (always frozen)
  *
  * Architecture (unchanged from Phase 4):
  *   - The ONE switch statement that branches on lifecycleStage lives here
@@ -109,9 +109,8 @@ interface SolarSystemProps {
 }
 
 export function SolarSystem({ projects }: SolarSystemProps) {
-  const { experienceMode } = useSiteMode();
+  const { reducedMotion } = useSiteMode();
   const router = useRouter();
-  const isCalm = experienceMode === "calm";
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -167,18 +166,18 @@ export function SolarSystem({ projects }: SolarSystemProps) {
         const pathEl = document.getElementById(pathId) as SVGPathElement | null;
 
         const isRemnant = project.lifecycleStage === "remnant";
-        const shouldAnimate = !isCalm && !isRemnant;
+        const shouldAnimate = !reducedMotion && !isRemnant;
 
         // Initial position via orbit-math (ensures no hydration flash)
         const startPos = computeOrbitPosition(SUN_CX, SUN_CY, radius, startAngle);
 
         if (!shouldAnimate) {
-          // Calm or remnant: park at start position
+          // Reduced motion or remnant: park at start position
           gsap.set(groupEl, { x: startPos.x, y: startPos.y });
           return;
         }
 
-        // Full Experience: tween along the SVG orbit path
+        // Motion permitted: tween along the SVG orbit path
         // Use the DOM pathEl if available, otherwise fall back to pathData string
         const targetPath = pathEl || pathData;
         const startProgress = startAngle / (2 * Math.PI);
@@ -197,8 +196,8 @@ export function SolarSystem({ projects }: SolarSystemProps) {
       });
     },
     {
-      // Re-run when calm mode changes or project list changes
-      dependencies: [isCalm, orbitData],
+      // Re-run when reducedMotion changes or project list changes
+      dependencies: [reducedMotion, orbitData],
       // Scope to SVG ref so GSAP context is properly cleaned up
       scope: svgRef,
     },

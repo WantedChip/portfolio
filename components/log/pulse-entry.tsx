@@ -9,8 +9,8 @@
  *
  * Phase 11 retrofit:
  *   - CSS `animation: orbit-pulse` on the green dot → GSAP useGSAP opacity/scale tween
- *   - Calm Mode: no tween (dot stays static at base state)
- *   - Full Experience: dot pulses opacity + scale on repeat/yoyo
+ *   - Reduced motion: no tween (dot stays static at base state)
+ *   - Motion permitted: dot pulses opacity + scale on repeat/yoyo
  */
 
 import { useRef, useEffect } from "react";
@@ -31,8 +31,7 @@ export function PulseEntry({
   htmlBody,
   relatedProjectTitle,
 }: PulseEntryProps) {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const { play: playTick } = useSound("/audio/pulse-tick.mp3");
   const dotRef = useRef<HTMLSpanElement>(null);
 
@@ -44,7 +43,7 @@ export function PulseEntry({
   // GSAP pulsar dot tween — replaces CSS `orbit-pulse` keyframe
   useGSAP(
     () => {
-      if (isCalm || !dotRef.current) return;
+      if (reducedMotion || !dotRef.current) return;
 
       gsap.to(dotRef.current, {
         opacity: 0.35,
@@ -56,7 +55,7 @@ export function PulseEntry({
         transformOrigin: "center center",
       });
     },
-    { dependencies: [isCalm] },
+    { dependencies: [reducedMotion] },
   );
 
   // Monospace date formatting
@@ -79,7 +78,7 @@ export function PulseEntry({
         className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full shrink-0"
         style={{
           backgroundColor: "var(--phosphor-green)",
-          boxShadow: isCalm ? "none" : "0 0 4px var(--phosphor-green)",
+          boxShadow: reducedMotion ? "none" : "0 0 4px var(--phosphor-green)",
         }}
         aria-hidden="true"
       />

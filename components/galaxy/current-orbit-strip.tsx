@@ -10,9 +10,9 @@
  * hardcoded value for now; consider migrating it to its own tiny content file
  * in a later pass if it starts changing often enough to be annoying to hardcode."
  *
- * In Full Experience mode: a very subtle blinking cursor at the end of the status
+ * When reducedMotion is false: a very subtle blinking cursor at the end of the status
  * line (the classic terminal effect — communicates "live" without being flashy).
- * In Calm Mode: fully static.
+ * When reducedMotion is true: fully static.
  */
 
 import { useSiteMode } from "@/components/console/site-mode-context";
@@ -25,8 +25,7 @@ const CURRENT_DETAIL = "Phase 3 — Homepage / Galaxy Map";
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function CurrentOrbitStrip() {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
 
   return (
     <div
@@ -48,7 +47,7 @@ export function CurrentOrbitStrip() {
           className="h-1.5 w-1.5 rounded-full shrink-0"
           style={{
             backgroundColor: "var(--phosphor-green)",
-            animation: isCalm ? "none" : "orbit-pulse 2s ease-in-out infinite",
+            animation: reducedMotion ? "none" : "orbit-pulse 2s ease-in-out infinite",
           }}
           aria-hidden="true"
         />
@@ -58,8 +57,8 @@ export function CurrentOrbitStrip() {
           style={{ color: "var(--text-primary)" }}
         >
           {CURRENT_FOCUS}
-          {/* Blinking cursor in Full mode */}
-          {!isCalm && (
+          {/* Blinking cursor when motion is permitted */}
+          {!reducedMotion && (
             <span
               className="ml-1 inline-block"
               style={{

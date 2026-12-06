@@ -9,7 +9,7 @@
  *
  * Phase 11 retrofit:
  *   - CSS `animation: forming-pulse` on particles → GSAP useGSAP opacity tween
- *   - Calm Mode: no tween registered (particles remain at base opacity)
+ *   - Reduced motion: no tween registered (particles remain at base opacity)
  */
 
 import { useRef, useMemo } from "react";
@@ -26,8 +26,7 @@ interface FormingBodyProps {
 }
 
 export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
-  const { experienceMode } = useSiteMode();
-  const isCalm = experienceMode === "calm";
+  const { reducedMotion } = useSiteMode();
   const gradientId = `forming-grad-${id}`;
   const particleGroupRef = useRef<SVGGElement>(null);
 
@@ -51,7 +50,7 @@ export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
   // GSAP accretion pulse — replaces CSS `forming-pulse` keyframe
   useGSAP(
     () => {
-      if (isCalm || !particleGroupRef.current) return;
+      if (reducedMotion || !particleGroupRef.current) return;
 
       const circles = particleGroupRef.current.querySelectorAll<SVGCircleElement>("circle");
       circles.forEach((circle, i) => {
@@ -69,7 +68,7 @@ export function FormingBody({ x, y, size, id, seed }: FormingBodyProps) {
         });
       });
     },
-    { dependencies: [isCalm, particles] },
+    { dependencies: [reducedMotion, particles] },
   );
 
   return (

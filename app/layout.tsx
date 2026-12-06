@@ -4,9 +4,9 @@ import "./globals.css";
 
 import { SiteModeProvider } from "@/components/console/site-mode-context";
 import { GsapProvider } from "@/components/console/gsap-provider";
-import { CalibrationModal } from "@/components/console/calibration-modal";
 import { QuasarAnchor } from "@/components/console/quasar-anchor";
 import { Nav } from "@/components/console/nav";
+import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { AudioToggle } from "@/components/console/audio-toggle";
 
 // ── Display / Headings ────────────────────────────────────────────────────────
@@ -54,19 +54,19 @@ export default function RootLayout({
         <GsapProvider>
           {/*
            * SiteModeProvider wraps everything — every child can consume
-           * experienceMode and soundEnabled via useSiteMode().
+           * reducedMotion, soundEnabled, and viewMode via useSiteMode().
            *
-           * Shell elements (QuasarAnchor, Nav, AudioToggle, CalibrationModal)
+           * Shell elements (QuasarAnchor, Nav, ViewModeToggle, AudioToggle)
            * are rendered here so they persist across all routes.
            */}
           <SiteModeProvider>
-            {/* Calibration modal — shown once per session if not yet calibrated */}
-            <CalibrationModal />
-
             {/* Persistent shell */}
             <QuasarAnchor />
             <Nav />
-            <AudioToggle />
+            <div className="fixed bottom-6 right-6 z-40 flex items-center gap-2">
+              <ViewModeToggle />
+              <AudioToggle />
+            </div>
 
             {/* Page content */}
             <main className="flex-1">{children}</main>

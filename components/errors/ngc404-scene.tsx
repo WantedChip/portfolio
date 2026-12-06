@@ -6,7 +6,7 @@
  * Standing Scene/Fx pattern (Rule #9):
  *   - Complete, standalone, static Calm Mode experience.
  *   - ZERO motion, ZERO canvas, ZERO GSAP imports.
- *   - NEVER imports ngc404-fx.tsx or reads experienceMode.
+ *   - NEVER imports ngc404-fx.tsx or reads reducedMotion.
  *   - Accepts optional refs & slingshot trigger so Ngc404Fx can animate and
  *     throw the visitor to the distant Outer Rim cosmos sector (/outer-rim).
  */

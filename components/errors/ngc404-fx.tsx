@@ -7,7 +7,7 @@
  *
  * Standing Scene/Fx pattern (Rule #9):
  *   - Enhancement-only layer loaded exclusively via next/dynamic(..., { ssr: false })
- *     when experienceMode === "full".
+ *     when !reducedMotion.
  *   - Renders a Canvas 2D particle field over Ngc404Scene's glare point:
  *     1) Inward gravitational pull streaks accelerating toward Mirach's glare.
  *     2) Hyperbolic gravitational slingshot particles that whip past Mirach and

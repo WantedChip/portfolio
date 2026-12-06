@@ -6,7 +6,7 @@
  * Outer Rim: Gravitational Drift & Signal Intercept (Fx / Canvas 2D Simulation layer).
  *
  * Loaded exclusively via next/dynamic(..., { ssr: false }) from app/outer-rim/page.tsx
- * when experienceMode === "full" OR after explicit LAUNCH SIMULATION opt-in.
+ * when !reducedMotion OR after explicit LAUNCH SIMULATION opt-in.
  *
  * Features:
  *   - ObservatoryTransition enter/exit animation (`SECTOR_OUTER_RIM // GRAVITY_WELL_LOCK`).

@@ -8,7 +8,7 @@
  * Rules:
  *   - Call registerGsap() exactly once — in the GsapProvider client wrapper
  *     that lives in app/layout.tsx. No other file should call it.
- *   - Every animation in the app that needs to respect Calm Mode goes through
+ *   - Every animation in the app that needs to respect reducedMotion goes through
  *     safeTo() instead of calling gsap.to() directly.
  *   - Only import specific plugins per file where tree-shaking matters.
  *     This file handles registration; import individual exports as needed.
@@ -42,20 +42,20 @@ export function registerGsap() {
 }
 
 /**
- * Calm-Mode-aware wrapper for gsap.to().
+ * Reduced-motion-aware wrapper for gsap.to().
  *
- * In Calm Mode, applies vars immediately via gsap.set() (duration: 0).
- * In Full Experience, runs a normal tween.
+ * When reducedMotion is true, applies vars immediately via gsap.set() (duration: 0).
+ * Otherwise, runs a normal tween.
  *
  * Use this instead of gsap.to() for any animation that moves, fades, or
  * otherwise visually changes an element the user can see.
  */
 export function safeTo(
-  experienceMode: "full" | "calm",
+  reducedMotion: boolean,
   target: gsap.TweenTarget,
   vars: gsap.TweenVars,
 ): gsap.core.Tween {
-  if (experienceMode === "calm") {
+  if (reducedMotion) {
     return gsap.set(target, { ...vars, duration: 0 }) as gsap.core.Tween;
   }
   return gsap.to(target, vars);
