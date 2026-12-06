@@ -12,8 +12,13 @@
  */
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { isGameRoute } from "@/lib/game-routes";
 
 export function QuasarAnchor() {
+  const pathname = usePathname();
+  if (isGameRoute(pathname)) return null;
+
   return (
     <Link
       href="/"

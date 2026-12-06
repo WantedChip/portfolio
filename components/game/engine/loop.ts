@@ -3,10 +3,10 @@
  *
  * Core timestep updates and game rules manager.
  * Drives entity ticks, bullet life limits, collisions, scoring, splits,
- * level waves, and progressive difficulty scaling (frequency/speed increase).
+ * level waves, and progressive difficulty scaling (preset + wave scaling).
  */
 
-import { GameState } from "./types";
+import { Difficulty, DifficultyConfig, GameState } from "./types";
 import { createShip, updateShip } from "./ship";
 import { createAsteroid, updateAsteroid, spawnAsteroidAtEdge } from "./asteroid";
 import { checkCollision, spawnExplosion } from "./collision";
@@ -15,25 +15,75 @@ const BULLET_SPEED = 8.5;
 const BULLET_LIFETIME = 55; // frames (approx 0.9 seconds)
 const FIRE_COOLDOWN = 11;   // frames between fires
 
-export function initGameState(width: number, height: number): GameState {
+export const DIFFICULTY_CONFIGS: Record<Difficulty, DifficultyConfig> = {
+  cadet: {
+    id: "cadet",
+    label: "CADET",
+    initialLives: 4,
+    maxLives: 6,
+    speedMultiplier: 0.72,
+    spawnBaseFrames: 380,
+    spawnMinFrames: 180,
+    initialWaveOffset: 2, // level 1 = 3 asteroids
+    maxAsteroids: 14,
+    scoreMultiplier: 1,
+  },
+  standard: {
+    id: "standard",
+    label: "STANDARD",
+    initialLives: 3,
+    maxLives: 5,
+    speedMultiplier: 1.0,
+    spawnBaseFrames: 300,
+    spawnMinFrames: 120,
+    initialWaveOffset: 3, // level 1 = 4 asteroids
+    maxAsteroids: 18,
+    scoreMultiplier: 1,
+  },
+  ace: {
+    id: "ace",
+    label: "ACE",
+    initialLives: 2,
+    maxLives: 4,
+    speedMultiplier: 1.42,
+    spawnBaseFrames: 210,
+    spawnMinFrames: 75,
+    initialWaveOffset: 5, // level 1 = 6 asteroids
+    maxAsteroids: 24,
+    scoreMultiplier: 1.5,
+  },
+};
+
+export const DIFFICULTY_ORDER: Difficulty[] = ["cadet", "standard", "ace"];
+
+export function initGameState(
+  width: number,
+  height: number,
+  difficulty: Difficulty = "standard",
+): GameState {
+  const cfg = DIFFICULTY_CONFIGS[difficulty];
+
   // Load local high score safely
   let storedHighScore = 0;
   if (typeof window !== "undefined") {
     try {
       const val = localStorage.getItem("observatory_high_score");
       if (val) storedHighScore = parseInt(val, 10) || 0;
-    } catch (_) {}
+    } catch {
+      // ignore storage access errors
+    }
   }
 
   const state: GameState = {
     width,
     height,
+    difficulty,
     ship: createShip(width / 2, height / 2),
     asteroids: [],
     bullets: [],
     particles: [],
     score: 0,
-    lives: 3,
+    lives: cfg.initialLives,
     gameOver: false,
     highScore: storedHighScore,
     paused: false,
@@ -41,18 +91,19 @@ export function initGameState(width: number, height: number): GameState {
     spawnTimer: 0,
   };
 
-  // Start with 4 large asteroids
   spawnWave(state);
 
   return state;
 }
 
 function spawnWave(state: GameState) {
-  const count = 3 + state.level; // level 1 = 4, level 2 = 5...
+  const cfg = DIFFICULTY_CONFIGS[state.difficulty];
+  const count = cfg.initialWaveOffset + state.level;
+  const waveSpeed = cfg.speedMultiplier * (1 + (state.level - 1) * 0.06);
   for (let i = 0; i < count; i++) {
     const seed = Date.now() + i * 17;
     state.asteroids.push(
-      spawnAsteroidAtEdge(state.width, state.height, 3, seed)
+      spawnAsteroidAtEdge(state.width, state.height, 3, seed, waveSpeed),
     );
   }
 }
@@ -64,22 +115,23 @@ export function updateGameFrame(
   state: GameState,
   keys: { left: boolean; right: boolean; thrust: boolean; fire: boolean },
   amberColor: string,
-  greenColor: string
+  greenColor: string,
 ) {
   if (state.gameOver || state.paused) return;
+
+  const cfg = DIFFICULTY_CONFIGS[state.difficulty];
+  const waveSpeed = cfg.speedMultiplier * (1 + (state.level - 1) * 0.06);
 
   // 1. Update player ship
   updateShip(state.ship, keys, state.width, state.height);
 
   // 2. Fire weapon bullet if requested and cooled down
   if (keys.fire && state.ship.cooldown === 0) {
-    // Spawn bullet at ship nose
     const angle = state.ship.angle;
     const noseDist = state.ship.radius + 3;
     const bx = state.ship.x + Math.cos(angle) * noseDist;
     const by = state.ship.y + Math.sin(angle) * noseDist;
 
-    // Bullet velocity is added to ship's current velocity vectors
     const bvx = state.ship.vx * 0.4 + Math.cos(angle) * BULLET_SPEED;
     const bvy = state.ship.vy * 0.4 + Math.sin(angle) * BULLET_SPEED;
 
@@ -102,7 +154,6 @@ export function updateGameFrame(
     b.y += b.vy;
     b.life--;
 
-    // Remove old bullets
     if (
       b.life <= 0 ||
       b.x < 0 ||
@@ -132,18 +183,21 @@ export function updateGameFrame(
 
   // 6. Spawn occasional extra edge asteroids based on time (difficulty scaling)
   state.spawnTimer++;
-  const spawnFrequency = Math.max(300 - state.level * 25, 120); // spawn faster on higher levels
+  const spawnFrequency = Math.max(
+    cfg.spawnBaseFrames - state.level * 25,
+    cfg.spawnMinFrames,
+  );
   if (state.spawnTimer > spawnFrequency) {
     state.spawnTimer = 0;
-    // Don't overrun the screen; cap maximum simultaneous active asteroids
-    if (state.asteroids.length < 18) {
+    if (state.asteroids.length < cfg.maxAsteroids) {
       state.asteroids.push(
         spawnAsteroidAtEdge(
           state.width,
           state.height,
-          Math.random() > 0.6 ? 2 : 3, // spawn large or medium
-          Date.now() + 99
-        )
+          Math.random() > 0.6 ? 2 : 3,
+          Date.now() + 99,
+          waveSpeed,
+        ),
       );
     }
   }
@@ -156,26 +210,22 @@ export function updateGameFrame(
       const ast = state.asteroids[j];
 
       if (checkCollision(b, ast)) {
-        // Bullet hit!
-        // Remove bullet and asteroid
         state.bullets.splice(i, 1);
         state.asteroids.splice(j, 1);
 
-        // Score based on stage
-        state.score += ast.stage === 3 ? 100 : ast.stage === 2 ? 150 : 200;
+        const basePts = ast.stage === 3 ? 100 : ast.stage === 2 ? 150 : 200;
+        state.score += Math.round(basePts * cfg.scoreMultiplier);
 
-        // Spawn green explosion particles
         state.particles.push(
-          ...spawnExplosion(ast.x, ast.y, greenColor, ast.stage * 6)
+          ...spawnExplosion(ast.x, ast.y, greenColor, ast.stage * 6),
         );
 
-        // Split into two smaller asteroids if stage is Large(3) or Medium(2)
         if (ast.stage > 1) {
           const nextStage = ast.stage - 1;
           const seedBase = ast.seed + Date.now();
           state.asteroids.push(
-            createAsteroid(ast.x, ast.y, nextStage, seedBase + 10),
-            createAsteroid(ast.x, ast.y, nextStage, seedBase + 20)
+            createAsteroid(ast.x, ast.y, nextStage, seedBase + 10, waveSpeed),
+            createAsteroid(ast.x, ast.y, nextStage, seedBase + 20, waveSpeed),
           );
         }
 
@@ -188,30 +238,30 @@ export function updateGameFrame(
   for (let i = state.asteroids.length - 1; i >= 0; i--) {
     const ast = state.asteroids[i];
     if (checkCollision(state.ship, ast)) {
-      // Ship hit!
       state.lives--;
 
-      // Spawn amber explosion particles
       state.particles.push(
-        ...spawnExplosion(state.ship.x, state.ship.y, amberColor, 20)
+        ...spawnExplosion(state.ship.x, state.ship.y, amberColor, 20),
       );
 
-      // Remove the colliding asteroid to give the player breathing room
       state.asteroids.splice(i, 1);
 
       if (state.lives <= 0) {
-        // Game Over!
         state.gameOver = true;
         if (state.score > state.highScore) {
           state.highScore = state.score;
           if (typeof window !== "undefined") {
             try {
-              localStorage.setItem("observatory_high_score", state.score.toString());
-            } catch (_) {}
+              localStorage.setItem(
+                "observatory_high_score",
+                state.score.toString(),
+              );
+            } catch {
+              // ignore storage errors
+            }
           }
         }
       } else {
-        // Reset ship to center, clear speeds
         state.ship.x = state.width / 2;
         state.ship.y = state.height / 2;
         state.ship.vx = 0;
@@ -225,8 +275,7 @@ export function updateGameFrame(
   // 9. Progress Wave Levels if all asteroids are destroyed
   if (state.asteroids.length === 0) {
     state.level++;
-    // Award a bonus life up to max 5 lives
-    if (state.lives < 5) state.lives++;
+    if (state.lives < cfg.maxLives) state.lives++;
     spawnWave(state);
   }
 }

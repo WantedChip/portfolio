@@ -28,6 +28,7 @@ import { usePathname } from "next/navigation";
 import { useSound } from "@/lib/audio";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { useGSAP, gsap } from "@/lib/motion";
+import { isGameRoute } from "@/lib/game-routes";
 
 // ── Nav items ─────────────────────────────────────────────────────────────────
 
@@ -165,6 +166,8 @@ export function Nav() {
     }, 60);
     return () => clearTimeout(id);
   }, [open]);
+
+  if (isGameRoute(pathname)) return null;
 
   return (
     <>

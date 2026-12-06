@@ -184,7 +184,7 @@ export default function ManualPage() {
             05. Hidden Signals (Remnants)
           </h2>
           <p>
-            The telemetry registers indicate hidden coordinates inside the workspace control board. Remnant updates or manual details may contain links routing to the <strong>Observatory</strong>,
+            The telemetry registers indicate a faint uncharted micro-signal drifted to the lower-right void of the Galaxy Map. Following that phantom coordinate routes to the <strong>Observatory</strong>,
             where vector system diagnostic simulations are active.
           </p>
         </section>

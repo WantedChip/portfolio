@@ -81,6 +81,7 @@ export function GalaxyMap() {
   const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEWBOX);
   const [navigating, setNavigating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [anomalyHovered, setAnomalyHovered] = useState(false);
   // Ref to the active GSAP tween so we can kill it on unmount
   const tweenRef = useRef<gsap.core.Tween | null>(null);
 
@@ -116,9 +117,15 @@ export function GalaxyMap() {
    * Replaces the hand-rolled RAF loop from Phase 3.
    */
   const animateZoom = useCallback(
-    (targetCx: number, targetCy: number, onComplete: () => void) => {
+    (
+      targetCx: number,
+      targetCy: number,
+      onComplete: () => void,
+      zoomScale = 0.18,
+      duration = 0.52,
+    ) => {
       const fromVB = INITIAL_VIEWBOX;
-      const toVB = zoomTargetViewBox(fromVB, targetCx, targetCy, 0.18);
+      const toVB = zoomTargetViewBox(fromVB, targetCx, targetCy, zoomScale);
 
       // Tween a plain progress object — onUpdate reads it to drive setViewBox
       const proxy = { progress: 0 };
@@ -126,7 +133,7 @@ export function GalaxyMap() {
       tweenRef.current?.kill();
       tweenRef.current = gsap.to(proxy, {
         progress: 1,
-        duration: 0.52,
+        duration,
         ease: "power2.inOut",
         onUpdate: () => {
           setViewBox(lerpViewBox(fromVB, toVB, proxy.progress));
@@ -233,27 +240,88 @@ export function GalaxyMap() {
           />
         ))}
 
-        {/* ── Hidden drift anomaly (Secret entry point to Observatory) ── */}
-        <GalaxyCluster
-          cx={900}
-          cy={100}
-          radius={8}
-          count={isMobile ? 6 : 12}
-          seed={999}
-          label=""
-          accentColor="var(--signal-red)"
+        {/* ── Remapped hidden phantom signal (Secret entry point to Observatory) ── */}
+        <g
+          transform="translate(932, 536)"
           onClick={() => {
             if (navigating) return;
             setNavigating(true);
             if (isCalm) {
               router.push("/observatory");
             } else {
-              animateZoom(900, 100, () => {
-                router.push("/observatory");
-              });
+              animateZoom(
+                932,
+                536,
+                () => {
+                  router.push("/observatory");
+                },
+                0.08,
+                0.62,
+              );
             }
           }}
-        />
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              if (navigating) return;
+              setNavigating(true);
+              if (isCalm) {
+                router.push("/observatory");
+              } else {
+                animateZoom(
+                  932,
+                  536,
+                  () => {
+                    router.push("/observatory");
+                  },
+                  0.08,
+                  0.62,
+                );
+              }
+            }
+          }}
+          onMouseEnter={() => setAnomalyHovered(true)}
+          onMouseLeave={() => setAnomalyHovered(false)}
+          onFocus={() => setAnomalyHovered(true)}
+          onBlur={() => setAnomalyHovered(false)}
+          role="button"
+          tabIndex={0}
+          aria-label="Uncharted signal anomaly — Observatory"
+          style={{ cursor: "pointer", outline: "none" }}
+        >
+          {/* Subtle hit target */}
+          <circle cx={0} cy={0} r={18} fill="transparent" />
+          {/* Camouflaged dim micro-constellation at rest; locks onto signal-red on hover/focus */}
+          <circle cx={-4} cy={-3} r={0.9} fill={anomalyHovered ? "var(--signal-red)" : "var(--text-muted)"} opacity={anomalyHovered ? 0.9 : 0.35} />
+          <circle cx={5} cy={-1} r={1.1} fill={anomalyHovered ? "var(--signal-red)" : "var(--text-muted)"} opacity={anomalyHovered ? 0.95 : 0.3} />
+          <circle cx={-1} cy={5} r={0.8} fill={anomalyHovered ? "var(--signal-red)" : "var(--text-muted)"} opacity={anomalyHovered ? 0.85 : 0.28} />
+          <circle cx={0} cy={0} r={anomalyHovered ? 2.1 : 1.1} fill={anomalyHovered ? "var(--signal-red)" : "var(--text-muted)"} opacity={anomalyHovered ? 1 : 0.4} />
+          {/* Targeting reticle & coordinate tag only revealed on hover/focus */}
+          <circle
+            cx={0}
+            cy={0}
+            r={11}
+            fill="none"
+            stroke="var(--signal-red)"
+            strokeWidth={0.75}
+            strokeDasharray="2 2"
+            opacity={anomalyHovered ? 0.75 : 0}
+            style={{ transition: "opacity 0.2s" }}
+          />
+          <text
+            x={-16}
+            y={3}
+            textAnchor="end"
+            fontFamily="var(--font-mono)"
+            fontSize="6.5"
+            letterSpacing="1"
+            fill="var(--signal-red)"
+            opacity={anomalyHovered ? 0.85 : 0}
+            style={{ transition: "opacity 0.2s", pointerEvents: "none" }}
+          >
+            OBS-00
+          </text>
+        </g>
 
         {/* ── Coordinate labels (atlas aesthetic) ── */}
         <g aria-hidden="true" opacity="0.2">

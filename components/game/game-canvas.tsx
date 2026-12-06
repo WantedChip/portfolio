@@ -4,43 +4,66 @@
  * components/game/game-canvas.tsx
  *
  * Canvas 2D game renderer and input listener.
- * Links keyboard events (arrows, WASD, Space, Escape to pause)
+ * Links keyboard events (arrows, WASD, Space, Esc/P to pause, Enter on game over)
  * and mobile TouchControls to the physics engine.
  *
- * Drawing is rendered on HTML5 Canvas using thin glowing vector line-art
- * matching the oscilloscope reference styling:
- *   - Colors use CSS variables directly ('var(--phosphor-amber)', 'var(--phosphor-green)')
- *   - Background matches '--void-black'
- *   - Text uses monospace console font '--font-mono'
- *
- * Halts requestAnimationFrame loop completely when paused or unmounted.
+ * Fixes & enhancements:
+ *   - Uses gameStateRef as the single authoritative mutable simulation ref so
+ *     keyboard handlers and rAF loops never capture stale GameState closures.
+ *   - Syncs isPaused and isGameOver cleanly with React UI overlays.
+ *   - Clears held inputs on pause and blurs HUD buttons on click so Space/Enter
+ *     never accidentally re-triggers focused buttons.
+ *   - Adds difficulty selector (CADET / STANDARD / ACE), prominent RESTART
+ *     controls, and a dedicated HOME button (since QuasarAnchor & Nav are hidden).
+ *   - Halts requestAnimationFrame loop completely when paused, gameOver, or unmounted.
  */
 
 import { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react";
 import { TouchControls } from "./touch-controls";
-import { GameState } from "./engine/types";
-import { initGameState, updateGameFrame } from "./engine/loop";
+import { Difficulty, GameState } from "./engine/types";
+import {
+  DIFFICULTY_CONFIGS,
+  DIFFICULTY_ORDER,
+  initGameState,
+  updateGameFrame,
+} from "./engine/loop";
 import { drawShip } from "./engine/ship";
 import { drawAsteroid } from "./engine/asteroid";
 import { useSound } from "@/lib/audio";
 
+interface GameCanvasProps {
+  /** Dedicated exit-to-home callback (runs exit transition in parent) */
+  onExitHome?: () => void;
+}
 
-export function GameCanvas() {
+export function GameCanvas({ onExitHome }: GameCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [gameState, setGameState] = useState<GameState | null>(null);
+
+  // Authoritative mutable simulation state (prevents stale closures)
+  const gameStateRef = useRef<GameState | null>(null);
+
+  const [difficulty, setDifficulty] = useState<Difficulty>("standard");
   const [isPaused, setIsPaused] = useState(false);
+  const [isGameOver, setIsGameOver] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+  const [sessionId, setSessionId] = useState(0);
 
   // Resolved CSS variable colors for canvas context compatibility
+  const voidColorRef = useRef("rgba(5, 6, 10, 1)");
   const amberColorRef = useRef("rgba(255, 180, 84, 1)");
   const greenColorRef = useRef("rgba(124, 255, 178, 1)");
 
-  // Hook sound playbacks
+  // Hook sound playbacks + keep stable refs for rAF loop
   const { play: playFire } = useSound("/audio/game-fire.mp3");
   const { play: playExplosion } = useSound("/audio/game-explosion.mp3");
   const { play: playGameOver } = useSound("/audio/calibrate-confirm.mp3");
+  const soundRefs = useRef({ playFire, playExplosion, playGameOver });
+  useLayoutEffect(() => {
+    soundRefs.current = { playFire, playExplosion, playGameOver };
+  });
 
-  // Keep track of active keys
+  // Track active keys & touch inputs
   const keysRef = useRef({
     left: false,
     right: false,
@@ -48,7 +71,6 @@ export function GameCanvas() {
     fire: false,
   });
 
-  // Track touch controls state
   const touchStateRef = useRef({
     left: false,
     right: false,
@@ -58,36 +80,205 @@ export function GameCanvas() {
 
   const animFrameRef = useRef<number | null>(null);
 
-  // Ref to always-current togglePause — used by the keyboard handler closure
-  // which runs once on mount and would otherwise capture a stale undefined ref.
-  const togglePauseRef = useRef<(() => void) | null>(null);
+  const clearInputs = useCallback(() => {
+    keysRef.current = { left: false, right: false, thrust: false, fire: false };
+    touchStateRef.current = { left: false, right: false, thrust: false, fire: false };
+  }, []);
 
-  // Initialize GameState when canvas mounts
-  useEffect(() => {
-    if (!canvasRef.current) return;
+  // Draw the current frame onto the canvas (shared by live rAF loop and static redraws)
+  const renderScene = useCallback((ctx: CanvasRenderingContext2D, state: GameState) => {
+    const amberColor = amberColorRef.current;
+    const greenColor = greenColorRef.current;
+
+    ctx.fillStyle = voidColorRef.current;
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    // Oscilloscope grid
+    ctx.strokeStyle = amberColor;
+    ctx.globalAlpha = 0.03;
+    ctx.lineWidth = 0.5;
+    const step = 80;
+    for (let x = 0; x < state.width; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, state.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < state.height; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(state.width, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Bullets
+    ctx.fillStyle = greenColor;
+    state.bullets.forEach((b) => {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Asteroids
+    state.asteroids.forEach((ast) => {
+      drawAsteroid(ctx, ast, greenColor);
+    });
+
+    // Particles
+    state.particles.forEach((p) => {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Ship
+    if (!state.gameOver) {
+      drawShip(ctx, state.ship, amberColor);
+    }
+
+    // Monospace HUD
+    ctx.fillStyle = amberColor;
+    ctx.font = "10px var(--font-mono), Courier New, monospace";
+    ctx.textAlign = "left";
+
+    const hudLeftY = 74;
+    ctx.fillText(`SCORE: ${state.score.toString().padStart(6, "0")}`, 20, hudLeftY);
+    ctx.fillText(`WAVE:  ${state.level.toString().padStart(2, "0")}`, 20, hudLeftY + 15);
+
+    ctx.fillText("LIVES: ", 20, hudLeftY + 30);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = amberColor;
+    for (let i = 0; i < state.lives; i++) {
+      ctx.save();
+      ctx.translate(65 + i * 14, hudLeftY + 25);
+      ctx.rotate(-Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-4, -3);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-4, 3);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // HUD Right
+    ctx.textAlign = "right";
+    ctx.fillText(
+      `HIGH_SCORE: ${state.highScore.toString().padStart(6, "0")}`,
+      state.width - 20,
+      hudLeftY,
+    );
+    ctx.fillText(
+      `MODE: ${DIFFICULTY_CONFIGS[state.difficulty].label}`,
+      state.width - 20,
+      hudLeftY + 15,
+    );
+    ctx.fillText(
+      state.paused ? "SIMULATION: PAUSED" : state.gameOver ? "SIMULATION: HALTED" : "SIMULATION: RUNNING",
+      state.width - 20,
+      hudLeftY + 30,
+    );
+  }, []);
+
+  // Initialize / Restart Game (optionally changing difficulty)
+  const startNewGame = useCallback(
+    (nextDifficulty?: Difficulty) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const targetDifficulty = nextDifficulty ?? difficulty;
+      const w = containerRef.current?.clientWidth || canvas.width || 800;
+      const h = containerRef.current?.clientHeight || canvas.height || 600;
+      canvas.width = w;
+      canvas.height = h;
+
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+
+      const fresh = initGameState(w, h, targetDifficulty);
+      gameStateRef.current = fresh;
+      clearInputs();
+      setDifficulty(targetDifficulty);
+      setIsPaused(false);
+      setIsGameOver(false);
+      setFinalScore(0);
+      setSessionId((n) => n + 1);
+    },
+    [clearInputs, difficulty],
+  );
+
+  // Toggle Pause/Resume reliably
+  const togglePause = useCallback(() => {
+    const state = gameStateRef.current;
+    if (!state || state.gameOver) return;
+
+    const nextPaused = !state.paused;
+    state.paused = nextPaused;
+    clearInputs();
+    setIsPaused(nextPaused);
+
+    // Draw paused HUD status immediately onto the frozen frame
     const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (nextPaused && ctx) {
+      renderScene(ctx, state);
+    }
+  }, [clearInputs, renderScene]);
 
-    // Resolve CSS custom variable values dynamically from DOM computed properties
+  const togglePauseRef = useRef(togglePause);
+  const startNewGameRef = useRef(startNewGame);
+  useLayoutEffect(() => {
+    togglePauseRef.current = togglePause;
+    startNewGameRef.current = startNewGame;
+  });
+
+  // Initial mount: resolve CSS tokens, create initial state, bind global keyboard & resize listeners
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
     if (typeof window !== "undefined") {
       const styles = window.getComputedStyle(document.documentElement);
+      const voidBlack = styles.getPropertyValue("--void-black").trim();
       const amber = styles.getPropertyValue("--phosphor-amber").trim();
       const green = styles.getPropertyValue("--phosphor-green").trim();
+      if (voidBlack) voidColorRef.current = voidBlack;
       if (amber) amberColorRef.current = amber;
       if (green) greenColorRef.current = green;
     }
-    
-    // Fit canvas to screen containers initially
+
     const w = containerRef.current?.clientWidth || 800;
     const h = containerRef.current?.clientHeight || 600;
     canvas.width = w;
     canvas.height = h;
 
-    const initialState = initGameState(w, h);
-    setGameState(initialState);
+    gameStateRef.current = initGameState(w, h, "standard");
+    setSessionId(1);
 
-    // Binds keyboard listeners
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (initialState.gameOver) return;
+      const state = gameStateRef.current;
+      if (!state) return;
+
+      if (e.code === "Escape" || e.code === "KeyP") {
+        if (!state.gameOver) {
+          e.preventDefault();
+          togglePauseRef.current();
+        }
+        return;
+      }
+
+      if (e.code === "Enter" && state.gameOver) {
+        e.preventDefault();
+        startNewGameRef.current();
+        return;
+      }
+
+      if (state.gameOver || state.paused) return;
 
       switch (e.code) {
         case "ArrowLeft":
@@ -103,13 +294,8 @@ export function GameCanvas() {
           keysRef.current.thrust = true;
           break;
         case "Space":
-          e.preventDefault(); // Stop page scrolling
-          keysRef.current.fire = true;
-          break;
-        case "Escape":
-        case "KeyP":
           e.preventDefault();
-          togglePauseRef.current?.();
+          keysRef.current.fire = true;
           break;
       }
     };
@@ -134,61 +320,39 @@ export function GameCanvas() {
       }
     };
 
+    const handleResize = () => {
+      const currentCanvas = canvasRef.current;
+      const state = gameStateRef.current;
+      if (!currentCanvas || !state) return;
+      const nw = containerRef.current?.clientWidth || 800;
+      const nh = containerRef.current?.clientHeight || 600;
+      currentCanvas.width = nw;
+      currentCanvas.height = nh;
+      state.width = nw;
+      state.height = nh;
+
+      if (state.paused || state.gameOver) {
+        const ctx = currentCanvas.getContext("2d");
+        if (ctx) renderScene(ctx, state);
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("resize", handleResize);
     };
-  }, []);
+  }, [renderScene]);
 
-
-  // Handle resizing dynamically
+  // Main requestAnimationFrame loop — completely halted when paused or gameOver
   useEffect(() => {
-    const handleResize = () => {
-      if (!canvasRef.current || !gameState) return;
-      const canvas = canvasRef.current;
-      const w = containerRef.current?.clientWidth || 800;
-      const h = containerRef.current?.clientHeight || 600;
-      canvas.width = w;
-      canvas.height = h;
-      gameState.width = w;
-      gameState.height = h;
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [gameState]);
-
-  // Pause control function
-  const togglePause = useCallback(() => {
-    if (!gameState || gameState.gameOver) return;
-    // eslint-disable-next-line react-hooks/immutability
-    gameState.paused = !gameState.paused; // Intentional: gameState is an imperative loop object, not declarative state
-    setIsPaused(gameState.paused);
-  }, [gameState]);
-
-  // Keep the ref in sync so the one-time keyboard handler closure always calls current
-  useLayoutEffect(() => {
-    togglePauseRef.current = togglePause;
-  });
-
-  // Reset/Restart Game
-  const handleRestart = () => {
-    if (!canvasRef.current) return;
-    const canvas = canvasRef.current;
-    const newState = initGameState(canvas.width, canvas.height);
-    setGameState(newState);
-    setIsPaused(false);
-    keysRef.current = { left: false, right: false, thrust: false, fire: false };
-    touchStateRef.current = { left: false, right: false, thrust: false, fire: false };
-  };
-
-  // Main Loop update & draw ticks
-  useEffect(() => {
-    if (!gameState || isPaused) {
-      if (animFrameRef.current) {
+    const state = gameStateRef.current;
+    if (!state || sessionId === 0 || isPaused || isGameOver) {
+      if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
       }
@@ -196,12 +360,20 @@ export function GameCanvas() {
     }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    let active = true;
 
     const tick = () => {
-      // Combine keyboard inputs and touch controls inputs
+      if (!active) return;
+
+      const current = gameStateRef.current;
+      if (!current || current.paused || current.gameOver) {
+        animFrameRef.current = null;
+        return;
+      }
+
       const activeControls = {
         left: keysRef.current.left || touchStateRef.current.left,
         right: keysRef.current.right || touchStateRef.current.right,
@@ -209,194 +381,241 @@ export function GameCanvas() {
         fire: keysRef.current.fire || touchStateRef.current.fire,
       };
 
-      const oldBulletCount = gameState.bullets.length;
-      const oldAsteroidCount = gameState.asteroids.length;
-      const oldLives = gameState.lives;
-      const oldGameOver = gameState.gameOver;
+      const oldBulletCount = current.bullets.length;
+      const oldAsteroidCount = current.asteroids.length;
+      const oldLives = current.lives;
+      const oldGameOver = current.gameOver;
 
-      const amberColor = amberColorRef.current;
-      const greenColor = greenColorRef.current;
+      updateGameFrame(
+        current,
+        activeControls,
+        amberColorRef.current,
+        greenColorRef.current,
+      );
 
-      // 1. Run physics update timestep
-      updateGameFrame(gameState, activeControls, amberColor, greenColor);
-
-      // Trigger audio events based on state variations
-      if (gameState.bullets.length > oldBulletCount) {
-        playFire();
+      if (current.bullets.length > oldBulletCount) {
+        soundRefs.current.playFire();
       }
-      if (gameState.asteroids.length < oldAsteroidCount) {
-        playExplosion();
+      if (current.asteroids.length < oldAsteroidCount) {
+        soundRefs.current.playExplosion();
       }
-      if (gameState.lives < oldLives) {
-        playExplosion(); // Player hit explosion rumble
+      if (current.lives < oldLives) {
+        soundRefs.current.playExplosion();
       }
-      if (gameState.gameOver && !oldGameOver) {
-        playGameOver(); // Deep chord chime
-      }
-
-      // 2. Render Scene
-      ctx.fillStyle = "rgba(5, 6, 10, 1)"; // --void-black background matches
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Draw background grid lines (scope oscilloscope texture grid)
-      ctx.strokeStyle = "rgba(255, 180, 84, 0.02)";
-      ctx.lineWidth = 0.5;
-      const step = 80;
-      for (let x = 0; x < canvas.width; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
-      for (let y = 0; y < canvas.height; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
+      if (current.gameOver && !oldGameOver) {
+        soundRefs.current.playGameOver();
+        renderScene(ctx, current);
+        setFinalScore(current.score);
+        setIsGameOver(true);
+        animFrameRef.current = null;
+        return;
       }
 
-      // Draw bullets
-      ctx.fillStyle = greenColor;
-      gameState.bullets.forEach((b) => {
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Draw asteroids
-      gameState.asteroids.forEach((ast) => {
-        drawAsteroid(ctx, ast, greenColor);
-      });
-
-      // Draw particles
-      gameState.particles.forEach((p) => {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Draw ship
-      if (!gameState.gameOver) {
-        drawShip(ctx, gameState.ship, amberColor);
-      }
-
-      // Draw HUD scoreboard & registry metrics in monospace
-      ctx.fillStyle = amberColor;
-      ctx.font = "10px var(--font-mono), Courier New, monospace";
-      ctx.textAlign = "left";
-
-      // Status HUD Left
-      ctx.fillText(`SCORE: ${gameState.score.toString().padStart(6, "0")}`, 20, 30);
-      ctx.fillText(`WAVE:  ${gameState.level.toString().padStart(2, "0")}`, 20, 45);
-      
-      // Lives represented as vector glyphs
-      ctx.fillText("LIVES: ", 20, 60);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = amberColor;
-      for (let i = 0; i < gameState.lives; i++) {
-        ctx.save();
-        ctx.translate(65 + i * 14, 55);
-        ctx.rotate(-Math.PI / 2);
-        ctx.beginPath();
-        ctx.moveTo(6, 0);
-        ctx.lineTo(-4, -3);
-        ctx.lineTo(-2, 0);
-        ctx.lineTo(-4, 3);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // HUD Right
-      ctx.textAlign = "right";
-      ctx.fillText(`HIGH_SCORE: ${gameState.highScore.toString().padStart(6, "0")}`, canvas.width - 20, 30);
-      ctx.fillText("SIMULATION: RUNNING", canvas.width - 20, 45);
-
-      // Draw Game Over Screen
-      if (gameState.gameOver) {
-        ctx.fillStyle = "rgba(5, 6, 10, 0.85)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.strokeStyle = amberColor;
-        ctx.strokeRect(canvas.width / 2 - 140, canvas.height / 2 - 80, 280, 160);
-
-        ctx.fillStyle = amberColor;
-        ctx.textAlign = "center";
-        ctx.font = "16px var(--font-mono), Courier New, monospace";
-        ctx.fillText("SIMULATION TERMINATED", canvas.width / 2, canvas.height / 2 - 40);
-        ctx.font = "11px var(--font-mono), Courier New, monospace";
-        ctx.fillText(`FINAL REGISTERED SCORE: ${gameState.score}`, canvas.width / 2, canvas.height / 2 - 10);
-        ctx.fillText("PRESS ENTER OR CLICK RESTART", canvas.width / 2, canvas.height / 2 + 15);
-      }
-
+      renderScene(ctx, current);
       animFrameRef.current = requestAnimationFrame(tick);
     };
 
     animFrameRef.current = requestAnimationFrame(tick);
 
     return () => {
-      if (animFrameRef.current) {
+      active = false;
+      if (animFrameRef.current !== null) {
         cancelAnimationFrame(animFrameRef.current);
         animFrameRef.current = null;
       }
     };
-  }, [gameState, isPaused]);
-
-  // Capture Enter to Restart on Game Over
-  useEffect(() => {
-    const handleEnterKey = (e: KeyboardEvent) => {
-      if (e.code === "Enter" && gameState?.gameOver) {
-        handleRestart();
-      }
-    };
-    window.addEventListener("keydown", handleEnterKey);
-    return () => window.removeEventListener("keydown", handleEnterKey);
-  }, [gameState]);
+  }, [isPaused, isGameOver, sessionId, renderScene]);
 
   return (
     <div ref={containerRef} className="relative w-full h-full select-none overflow-hidden bg-void">
       <canvas ref={canvasRef} className="block w-full h-full" />
 
-      {/* Screen HUD Overlay Controls */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex gap-4 pointer-events-auto">
+      {/* Top HUD Bar — Dedicated Home button (left), Sim Controls (center), Difficulty (right) */}
+      <div className="absolute top-4 left-5 right-5 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        {/* Dedicated Home Exit */}
         <button
-          onClick={togglePause}
-          disabled={!!gameState?.gameOver}
-          className="font-mono text-[9px] tracking-widest uppercase border px-2 py-1 transition-colors hover:bg-amber/5 focus:outline-none"
+          type="button"
+          onClick={(e) => {
+            e.currentTarget.blur();
+            onExitHome?.();
+          }}
+          className="pointer-events-auto inline-flex items-center gap-2 border px-3 py-1.5 font-mono text-[10px] tracking-widest uppercase transition-colors hover:bg-amber/10 focus:outline-none focus-visible:ring-1"
           style={{
-            borderColor: "rgba(255, 180, 84, 0.3)",
+            borderColor: "rgba(255, 180, 84, 0.35)",
             color: "var(--phosphor-amber)",
+            backgroundColor: "rgba(5, 6, 10, 0.75)",
           }}
         >
-          {isPaused ? "RESUME_SIM" : "PAUSE_SIM"}
+          <span>←</span>
+          <span>HOME</span>
         </button>
-        <button
-          onClick={handleRestart}
-          className="font-mono text-[9px] tracking-widest uppercase border px-2 py-1 transition-colors hover:bg-amber/5 focus:outline-none"
+
+        {/* Pause / Resume & Restart */}
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              togglePause();
+            }}
+            disabled={isGameOver}
+            className="border px-3 py-1.5 font-mono text-[10px] tracking-widest uppercase transition-colors hover:bg-amber/10 disabled:opacity-40 focus:outline-none focus-visible:ring-1"
+            style={{
+              borderColor: "rgba(255, 180, 84, 0.35)",
+              color: isPaused ? "var(--phosphor-green)" : "var(--phosphor-amber)",
+              backgroundColor: "rgba(5, 6, 10, 0.75)",
+            }}
+          >
+            {isPaused ? "RESUME" : "PAUSE"}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              startNewGame();
+            }}
+            className="border px-3 py-1.5 font-mono text-[10px] tracking-widest uppercase transition-colors hover:bg-amber/10 focus:outline-none focus-visible:ring-1"
+            style={{
+              borderColor: "rgba(255, 180, 84, 0.35)",
+              color: "var(--phosphor-amber)",
+              backgroundColor: "rgba(5, 6, 10, 0.75)",
+            }}
+          >
+            RESTART
+          </button>
+        </div>
+
+        {/* Difficulty Selector */}
+        <div
+          className="pointer-events-auto flex items-center border"
+          role="group"
+          aria-label="Simulation difficulty"
           style={{
-            borderColor: "rgba(255, 180, 84, 0.3)",
-            color: "var(--phosphor-amber)",
+            borderColor: "rgba(255, 180, 84, 0.25)",
+            backgroundColor: "rgba(5, 6, 10, 0.75)",
           }}
         >
-          REBOOT_GRID
-        </button>
+          {DIFFICULTY_ORDER.map((diff) => {
+            const active = difficulty === diff;
+            return (
+              <button
+                key={diff}
+                type="button"
+                aria-pressed={active}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  startNewGame(diff);
+                }}
+                className="px-2.5 py-1.5 font-mono text-[10px] tracking-wider uppercase transition-colors focus:outline-none"
+                style={{
+                  color: active ? "var(--void-black)" : "var(--text-muted)",
+                  backgroundColor: active ? "var(--phosphor-amber)" : "transparent",
+                }}
+              >
+                {DIFFICULTY_CONFIGS[diff].label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Pause indicator screen */}
-      {isPaused && !gameState?.gameOver && (
-        <div className="absolute inset-0 bg-void/70 z-10 flex items-center justify-center pointer-events-none">
+      {/* Interactive Pause Overlay */}
+      {isPaused && !isGameOver && (
+        <div className="absolute inset-0 bg-void/75 z-10 flex items-center justify-center p-4">
           <div
-            className="border px-6 py-4 font-mono text-xs text-center"
+            className="border px-7 py-6 font-mono text-xs text-center space-y-4 max-w-xs w-full"
             style={{
-              borderColor: "rgba(255, 180, 84, 0.3)",
+              borderColor: "rgba(255, 180, 84, 0.35)",
               color: "var(--phosphor-amber)",
               backgroundColor: "var(--deep-navy)",
             }}
           >
-            [SYSTEM_PAUSED]
-            <br />
-            PRESS ESC OR P TO RESUME
+            <div className="tracking-widest">[SYSTEM_PAUSED]</div>
+            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+              PRESS ESC OR P TO RESUME
+            </p>
+            <div className="flex gap-2 justify-center pt-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  togglePause();
+                }}
+                className="flex-1 border px-3 py-2 text-[10px] tracking-widest uppercase transition-colors hover:bg-green/10"
+                style={{
+                  borderColor: "var(--phosphor-green)",
+                  color: "var(--phosphor-green)",
+                }}
+              >
+                RESUME
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  startNewGame();
+                }}
+                className="flex-1 border px-3 py-2 text-[10px] tracking-widest uppercase transition-colors hover:bg-amber/10"
+                style={{
+                  borderColor: "var(--phosphor-amber)",
+                  color: "var(--phosphor-amber)",
+                }}
+              >
+                RESTART
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Game Over Overlay */}
+      {isGameOver && (
+        <div className="absolute inset-0 bg-void/80 z-10 flex items-center justify-center p-4">
+          <div
+            className="border px-7 py-6 font-mono text-xs text-center space-y-4 max-w-sm w-full"
+            style={{
+              borderColor: "var(--phosphor-amber)",
+              color: "var(--phosphor-amber)",
+              backgroundColor: "var(--deep-navy)",
+            }}
+          >
+            <div className="text-sm tracking-widest">SIMULATION TERMINATED</div>
+            <div className="text-[11px]" style={{ color: "var(--text-primary)" }}>
+              FINAL REGISTERED SCORE: {finalScore}
+            </div>
+            <div className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+              DIFFICULTY: {DIFFICULTY_CONFIGS[difficulty].label} · PRESS ENTER OR RESTART
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  startNewGame();
+                }}
+                className="flex-1 border px-3 py-2 text-[10px] tracking-widest uppercase transition-colors hover:bg-amber/10"
+                style={{
+                  borderColor: "var(--phosphor-amber)",
+                  color: "var(--phosphor-amber)",
+                }}
+              >
+                RESTART
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onExitHome?.();
+                }}
+                className="flex-1 border px-3 py-2 text-[10px] tracking-widest uppercase transition-colors hover:bg-white/5"
+                style={{
+                  borderColor: "rgba(136, 144, 166, 0.35)",
+                  color: "var(--text-muted)",
+                }}
+              >
+                RETURN HOME
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -5,6 +5,21 @@
  * Prevents circular dependency cycles between engine modules.
  */
 
+export type Difficulty = "cadet" | "standard" | "ace";
+
+export interface DifficultyConfig {
+  id: Difficulty;
+  label: string;
+  initialLives: number;
+  maxLives: number;
+  speedMultiplier: number;
+  spawnBaseFrames: number;
+  spawnMinFrames: number;
+  initialWaveOffset: number;
+  maxAsteroids: number;
+  scoreMultiplier: number;
+}
+
 export interface Entity {
   x: number;
   y: number;
@@ -39,6 +54,7 @@ export interface Particle extends Entity {
 export interface GameState {
   width: number;
   height: number;
+  difficulty: Difficulty;
   ship: Ship;
   asteroids: Asteroid[];
   bullets: Bullet[];

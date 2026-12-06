@@ -28,7 +28,8 @@ export function createAsteroid(
   x: number,
   y: number,
   stage: number,
-  seed: number
+  seed: number,
+  speedMultiplier = 1
 ): Asteroid {
   const radius = STAGE_RADIUS[stage] || 16;
   const sides = 8 + Math.floor((seed % 5)); // 8 to 12 sides
@@ -41,7 +42,7 @@ export function createAsteroid(
   }
 
   // Random velocity vector based on speed constraints
-  const speed = STAGE_SPEEDS[stage] * (0.8 + rand() * 0.4);
+  const speed = STAGE_SPEEDS[stage] * (0.8 + rand() * 0.4) * speedMultiplier;
   const angle = rand() * Math.PI * 2;
 
   return {
@@ -65,7 +66,8 @@ export function spawnAsteroidAtEdge(
   width: number,
   height: number,
   stage: number,
-  seed: number
+  seed: number,
+  speedMultiplier = 1
 ): Asteroid {
   const rand = seededRandom(seed);
   const edge = Math.floor(rand() * 4); // 0 = top, 1 = right, 2 = bottom, 3 = left
@@ -93,7 +95,7 @@ export function spawnAsteroidAtEdge(
       break;
   }
 
-  return createAsteroid(x, y, stage, seed + 101);
+  return createAsteroid(x, y, stage, seed + 101, speedMultiplier);
 }
 
 export function updateAsteroid(asteroid: Asteroid, width: number, height: number) {

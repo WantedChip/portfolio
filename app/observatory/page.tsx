@@ -3,23 +3,39 @@
 /**
  * app/observatory/page.tsx — The Game: Vector Combat Simulation
  *
- * Phase 8. Routes to /observatory.
- * Actions:
+ * Phase 8 + Task 1 enhancements:
  *   - Checks SiteModeContext for Calm Mode calibration.
- *   - If Calm Mode: gates entry with an explicit opt-in warning screen
- *     with choices to proceed ("RUN SIMULATION ANYWAY") or retreat.
- *   - Otherwise: launches the full-screen GameCanvas directly.
+ *   - If Calm Mode: gates entry with an explicit opt-in warning screen.
+ *   - Active simulation launches full-viewport GameCanvas (QuasarAnchor and Nav
+ *     hamburger are hidden via lib/game-routes.ts) with dedicated ObservatoryTransition
+ *     enter/exit animations and a dedicated Return Home control.
  */
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { GameCanvas } from "@/components/game/game-canvas";
-import Link from "next/link";
+import { ObservatoryTransition } from "@/components/console/observatory-transition";
 
 export default function ObservatoryPage() {
+  const router = useRouter();
   const { experienceMode } = useSiteMode();
   const isCalm = experienceMode === "calm";
   const [playAnyway, setPlayAnyway] = useState(false);
+  const [exitingHome, setExitingHome] = useState(false);
+
+  const handleExitComplete = useCallback(() => {
+    router.push("/");
+  }, [router]);
+
+  const handleExitHome = useCallback(() => {
+    if (isCalm) {
+      router.push("/");
+      return;
+    }
+    setExitingHome(true);
+  }, [isCalm, router]);
 
   // Sensory warning gate under Calm Mode calibration
   if (isCalm && !playAnyway) {
@@ -31,7 +47,7 @@ export default function ObservatoryPage() {
         <div
           className="border max-w-md w-full p-6 font-mono text-xs space-y-6"
           style={{
-            borderColor: "rgba(255, 92, 92, 0.4)", // --signal-red warning borders
+            borderColor: "rgba(255, 92, 92, 0.4)",
             backgroundColor: "rgba(11, 18, 38, 0.4)",
           }}
         >
@@ -58,50 +74,31 @@ export default function ObservatoryPage() {
               THE OBSERVATORY VECTOR SIMULATION CONTAINS HIGH-VELOCITY MOTION
               VECTORS AND TRANSITIONS.
             </p>
-            <p>
-              WORKSPACE CALIBRATION IS CURRENTLY SET TO [CALM_MODE].
-            </p>
+            <p>WORKSPACE CALIBRATION IS CURRENTLY SET TO [CALM_MODE].</p>
           </div>
 
           {/* Gated choices */}
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <button
+              type="button"
               onClick={() => setPlayAnyway(true)}
-              className="flex-1 border px-3 py-2 text-center transition-colors focus:outline-none"
+              className="flex-1 border px-3 py-2 text-center transition-colors hover:bg-amber/5 focus:outline-none"
               style={{
                 borderColor: "var(--phosphor-amber)",
                 color: "var(--phosphor-amber)",
-                backgroundColor: "transparent",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "rgba(255, 180, 84, 0.05)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  "transparent";
               }}
             >
               RUN SIMULATION ANYWAY
             </button>
             <Link
               href="/"
-              className="flex-1 border px-3 py-2 text-center transition-colors focus:outline-none"
+              className="flex-1 border px-3 py-2 text-center transition-colors hover:bg-white/5 focus:outline-none"
               style={{
                 borderColor: "rgba(136, 144, 166, 0.3)",
                 color: "var(--text-muted)",
-                backgroundColor: "transparent",
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-                  "rgba(136, 144, 166, 0.05)";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.backgroundColor =
-                  "transparent";
               }}
             >
-              RETURN TO SAFETY
+              RETURN TO HOME
             </Link>
           </div>
         </div>
@@ -109,11 +106,16 @@ export default function ObservatoryPage() {
     );
   }
 
-  // Active game canvas
+  // Active game canvas (full viewport — shell anchor & nav are hidden)
   return (
-    <main className="w-full h-dvh relative pt-16">
+    <main className="w-full h-dvh relative">
+      <ObservatoryTransition
+        sectorLabel="OBS_00 // VECTOR_COMBAT_LOCK"
+        exiting={exitingHome}
+        onExitComplete={handleExitComplete}
+      />
       <div className="absolute inset-0">
-        <GameCanvas />
+        <GameCanvas onExitHome={handleExitHome} />
       </div>
     </main>
   );
