@@ -28,7 +28,7 @@ export default function ManualPage() {
         className="mb-10 border-b pb-6 font-mono text-xs"
         style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
       >
-        <span style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}>
+        <span style={{ color: "var(--phosphor-amber)" }}>
           SYS_DOC // FIELD_MANUAL
         </span>
         <h1
@@ -39,14 +39,14 @@ export default function ManualPage() {
         </h1>
         <p
           className="mt-1 uppercase"
-          style={{ color: "var(--text-muted)", opacity: 0.8 }}
+          style={{ color: "var(--text-muted)" }}
         >
           OPERATIONAL INSTRUCTIONS FOR ACCESSIBILITY AND SITE INTERACTIONS
         </p>
       </header>
 
       {/* Manual sections */}
-      <main
+      <div
         className="space-y-8 font-sans text-sm md:text-base leading-relaxed"
         style={{ color: "var(--text-muted)" }}
       >
@@ -191,7 +191,7 @@ export default function ManualPage() {
           </p>
         </section>
         </ScrollReveal>
-      </main>
+      </div>
     </div>
   );
 }

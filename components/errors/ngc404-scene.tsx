@@ -44,7 +44,7 @@ export function Ngc404Scene({
         <header className="mb-6 flex flex-col items-center">
           <span
             className="font-mono text-xs tracking-widest uppercase"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             ERR_COORDINATE // 404
           </span>

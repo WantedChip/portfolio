@@ -147,7 +147,9 @@ export function SolarSystem({ projects }: SolarSystemProps) {
       const startAngle = projectStartAngle(p.slug);
       const orbitPeriodSeconds = (2 * Math.PI) / (speed * 1000); // speed is rad/ms
       // SVG arc path representation of a full circle centered at (SUN_CX, SUN_CY)
-      const pathData = `M ${SUN_CX - radius},${SUN_CY} a ${radius},${radius} 0 1,0 ${radius * 2},0 a ${radius},${radius} 0 1,0 -${radius * 2},0`;
+      // Starts at (SUN_CX + radius, SUN_CY) (angle 0) and sweeps clockwise so
+      // MotionPathPlugin progress matches computeOrbitPosition(cx, cy, r, angle)
+      const pathData = `M ${SUN_CX + radius},${SUN_CY} a ${radius},${radius} 0 1,1 ${-radius * 2},0 a ${radius},${radius} 0 1,1 ${radius * 2},0`;
       return { project: p, radius, speed, startAngle, orbitPeriodSeconds, pathData };
     });
   }, [projects, allDates]);
@@ -223,6 +225,7 @@ export function SolarSystem({ projects }: SolarSystemProps) {
         preserveAspectRatio="xMidYMid meet"
         xmlns="http://www.w3.org/2000/svg"
         className="w-full h-full"
+        role="group"
         aria-label="Solar system — your projects in orbit"
         style={{ display: "block" }}
       >
@@ -275,32 +278,49 @@ export function SolarSystem({ projects }: SolarSystemProps) {
                 ref={setBodyRef(project.slug)}
                 // Initial position so SSR/hydration matches GSAP start
                 transform={`translate(${startPos.x}, ${startPos.y})`}
+                role="link"
+                tabIndex={0}
+                aria-label={`${project.title} — ${project.lifecycleStage}`}
+                onClick={() => router.push(`/projects/${project.slug}`)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push(`/projects/${project.slug}`);
+                  }
+                }}
+                onMouseEnter={() => setHoveredSlug(project.slug)}
+                onMouseLeave={() => setHoveredSlug(null)}
+                onFocus={() => setHoveredSlug(project.slug)}
+                onBlur={() => setHoveredSlug(null)}
+                style={{ cursor: "pointer", outline: "none" }}
               >
-                {/* Invisible hit area — centered on this group's local origin */}
+                {/* Single consolidated hit area — centered on this group's local origin */}
                 <circle
                   cx={0}
                   cy={0}
                   r={hoverR}
                   fill="transparent"
-                  style={{ cursor: "pointer" }}
-                  onMouseEnter={() => setHoveredSlug(project.slug)}
-                  onMouseLeave={() => setHoveredSlug(null)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${project.title} — ${project.lifecycleStage}`}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      router.push(`/projects/${project.slug}`);
-                    }
-                  }}
                 />
 
                 {/* Body renderer — the ONE lifecycle switch. Renders at local (0,0) */}
                 {renderBody(project, 0, 0)}
 
-                {/* Hover readout — console style */}
+                {/* Visible keyboard focus ring */}
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={hoverR + 3}
+                  fill="none"
+                  stroke="var(--phosphor-amber)"
+                  strokeWidth={1.2}
+                  strokeDasharray="3 2"
+                  className="galaxy-focus-ring"
+                  style={{ pointerEvents: "none" }}
+                />
+
+                {/* Hover / focus readout — console style */}
                 {isHovered && (
-                  <g aria-hidden="true">
+                  <g aria-hidden="true" style={{ pointerEvents: "none" }}>
                     <rect
                       x={hoverR + 4}
                       y={-16}
@@ -334,31 +354,6 @@ export function SolarSystem({ projects }: SolarSystemProps) {
                     </text>
                   </g>
                 )}
-
-                {/* Invisible link overlay for click navigation */}
-                <foreignObject
-                  x={-hoverR}
-                  y={-hoverR}
-                  width={hoverR * 2}
-                  height={hoverR * 2}
-                  style={{ overflow: "visible", pointerEvents: "none" }}
-                >
-                  <Link
-                    href={`/projects/${project.slug}`}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "100%",
-                      borderRadius: "50%",
-                      opacity: 0,
-                      pointerEvents: "auto",
-                    }}
-                    aria-label={`View project: ${project.title}`}
-                    tabIndex={-1} // hitbox circle above handles keyboard
-                  >
-                    {project.title}
-                  </Link>
-                </foreignObject>
               </g>
             </g>
           );

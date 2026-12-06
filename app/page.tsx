@@ -26,6 +26,7 @@ export default function HomePage() {
      *   - CurrentOrbitStrip is anchored bottom-left, above the audio toggle
      */
     <div className="relative flex flex-col" style={{ minHeight: "100dvh" }}>
+      <h1 className="sr-only">Portfolio Cosmos — Galaxy Map</h1>
       {/* Galaxy map fills the viewport */}
       <div className="absolute inset-0">
         <GalaxyMap />

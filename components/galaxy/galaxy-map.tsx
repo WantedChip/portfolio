@@ -24,6 +24,7 @@
  */
 
 import { useRef, useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GalaxyCluster } from "./galaxy-cluster";
 import { useSiteMode } from "@/components/console/site-mode-context";
@@ -81,6 +82,7 @@ export function GalaxyMap() {
   const [navigating, setNavigating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [anomalyHovered, setAnomalyHovered] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
   // Ref to the active GSAP tween so we can kill it on unmount
   const tweenRef = useRef<gsap.core.Tween | null>(null);
 
@@ -126,7 +128,8 @@ export function GalaxyMap() {
       const fromVB = INITIAL_VIEWBOX;
       const toVB = zoomTargetViewBox(fromVB, targetCx, targetCy, zoomScale);
 
-      // Tween a plain progress object — onUpdate reads it to drive setViewBox
+      // Tween a plain progress object — mutate SVG viewBox attribute directly
+      // during 60fps updates to avoid reconciling hundreds of star nodes per frame
       const proxy = { progress: 0 };
 
       tweenRef.current?.kill();
@@ -135,10 +138,12 @@ export function GalaxyMap() {
         duration,
         ease: "power2.inOut",
         onUpdate: () => {
-          setViewBox(lerpViewBox(fromVB, toVB, proxy.progress));
+          const nextVB = viewBoxToString(lerpViewBox(fromVB, toVB, proxy.progress));
+          svgRef.current?.setAttribute("viewBox", nextVB);
         },
         onComplete: () => {
-          setViewBox(INITIAL_VIEWBOX); // reset for when user navigates back
+          setViewBox(INITIAL_VIEWBOX); // sync React state & reset for back-navigation
+          svgRef.current?.setAttribute("viewBox", viewBoxToString(INITIAL_VIEWBOX));
           onComplete();
         },
       });
@@ -172,12 +177,13 @@ export function GalaxyMap() {
       style={{ backgroundColor: "var(--void-black)" }}
     >
       <svg
+        ref={svgRef}
         viewBox={currentVBStr}
         preserveAspectRatio="xMidYMid meet"
         xmlns="http://www.w3.org/2000/svg"
         className="w-full h-full"
         aria-label="Galaxy map — navigate to a section by clicking a galaxy cluster"
-        role="img"
+        role="group"
         style={{
           display: "block",
           // Prevent SVG from catching pointer events during animation
@@ -361,11 +367,11 @@ export function GalaxyMap() {
       {/* ── Screen-reader accessible navigation links ── */}
       <nav aria-label="Section navigation" className="sr-only">
         {GALAXIES.map((g) => (
-          <a key={g.id} href={g.href}>
+          <Link key={g.id} href={g.href}>
             Navigate to {g.label}
-          </a>
+          </Link>
         ))}
-        <a href="/observatory">Navigate to Observatory Simulation</a>
+        <Link href="/observatory">Navigate to Observatory Simulation</Link>
       </nav>
     </div>
   );

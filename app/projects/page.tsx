@@ -33,9 +33,11 @@ export default function ProjectsPage() {
       <div className="relative z-10 flex flex-col justify-between h-dvh px-6 py-6 pointer-events-none">
         {/* Top — page identity */}
         <div className="pt-10">
+          <h1 className="sr-only">Projects — Solar System</h1>
           <p
             className="font-mono text-xs tracking-widest uppercase"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
+            aria-hidden="true"
           >
             Projects — Solar System
           </p>

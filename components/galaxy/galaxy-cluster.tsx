@@ -141,7 +141,7 @@ export function GalaxyCluster({
         fontSize="10"
         letterSpacing="2"
         fill={isHighlighted ? accentColor : "var(--text-muted)"}
-        opacity={isHighlighted ? 0.95 : 0.65}
+        opacity={1}
         style={{
           transition: "fill 0.3s, opacity 0.3s",
           userSelect: "none",

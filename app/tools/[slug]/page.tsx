@@ -122,7 +122,6 @@ export default async function ToolDetailPage({
             style={{
               borderColor: "var(--text-muted)",
               color: "var(--text-muted)",
-              opacity: 0.7,
             }}
           >
             {tool.lifecycleStage === "in-drift"
@@ -149,7 +148,7 @@ export default async function ToolDetailPage({
         <section className="mb-6 border-t pt-6" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             Component Registry
           </h2>
@@ -175,7 +174,7 @@ export default async function ToolDetailPage({
         <section className="mb-6 border-t pt-6" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             Uplink Channels
           </h2>
@@ -216,7 +215,7 @@ export default async function ToolDetailPage({
             <span
               key={tag}
               className="font-mono text-[10px]"
-              style={{ color: "var(--text-muted)", opacity: 0.6 }}
+              style={{ color: "var(--text-muted)" }}
             >
               #{tag}
             </span>

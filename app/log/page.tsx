@@ -47,7 +47,7 @@ export default async function LogPage() {
         className="mb-10 border-b pb-6 font-mono text-xs"
         style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
       >
-        <span style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}>
+        <span style={{ color: "var(--phosphor-amber)" }}>
           SYS_LOG // PULSAR_PERIODICS
         </span>
         <h1
@@ -58,14 +58,14 @@ export default async function LogPage() {
         </h1>
         <p
           className="mt-1 uppercase"
-          style={{ color: "var(--text-muted)", opacity: 0.8 }}
+          style={{ color: "var(--text-muted)" }}
         >
           PERIODIC WORKSPACE MILESTONES AND SYSTEM ACTIVITY FEEDS
         </p>
       </header>
 
       {/* Timeline entries list */}
-      <main className="relative pl-1">
+      <div className="relative pl-1">
         {updatesWithHtml.length === 0 ? (
           <div
             className="font-mono text-xs italic border border-dashed p-6 text-center"
@@ -86,7 +86,7 @@ export default async function LogPage() {
             />
           ))
         )}
-      </main>
+      </div>
     </div>
   );
 }

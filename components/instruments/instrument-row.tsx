@@ -120,7 +120,7 @@ export function InstrumentRow({ tool }: InstrumentRowProps) {
         </div>
         <p
           className="font-mono text-xs line-clamp-1"
-          style={{ color: "var(--text-muted)", opacity: 0.8 }}
+          style={{ color: "var(--text-muted)" }}
         >
           {tool.summary}
         </p>

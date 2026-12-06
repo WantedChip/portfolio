@@ -13,7 +13,7 @@
  *   - Motion permitted: dot pulses opacity + scale on repeat/yoyo
  */
 
-import { useRef, useEffect } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { useSound } from "@/lib/audio";
@@ -35,11 +35,6 @@ export function PulseEntry({
   const { play: playTick } = useSound("/audio/pulse-tick.mp3");
   const dotRef = useRef<HTMLSpanElement>(null);
 
-  // Play tick on mount to register entry addition sound
-  useEffect(() => {
-    playTick();
-  }, [playTick]);
-
   // GSAP pulsar dot tween — replaces CSS `orbit-pulse` keyframe
   useGSAP(
     () => {
@@ -58,12 +53,13 @@ export function PulseEntry({
     { dependencies: [reducedMotion] },
   );
 
-  // Monospace date formatting
+  // Monospace date formatting (UTC prevents timezone hydration drift)
   const formattedDate = new Date(update.date)
     .toLocaleDateString("en-US", {
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
+      timeZone: "UTC",
     })
     .replace(/\//g, ".");
 
@@ -71,6 +67,7 @@ export function PulseEntry({
     <article
       className="relative pl-6 border-l border-dashed mb-10 last:mb-0"
       style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
+      onMouseEnter={playTick}
     >
       {/* Pulsar green clock dot — GSAP drives opacity + scale */}
       <span
@@ -91,12 +88,12 @@ export function PulseEntry({
       </div>
 
       {/* Title */}
-      <h3
+      <h2
         className="font-sans text-lg font-semibold tracking-wide mb-3"
         style={{ color: "var(--text-primary)" }}
       >
         {update.title}
-      </h3>
+      </h2>
 
       {/* Update narrative body copy */}
       <div
@@ -108,9 +105,11 @@ export function PulseEntry({
       {/* Related project uplink link */}
       {update.relatedProject && (
         <div className="font-mono text-xs mt-3">
-          <span style={{ color: "var(--text-muted)", opacity: 0.6 }}>UPLINK: </span>
+          <span style={{ color: "var(--text-muted)" }}>UPLINK: </span>
           <Link
             href={`/projects/${update.relatedProject}`}
+            onFocus={playTick}
+            onClick={playTick}
             className="hover:opacity-85"
             style={{ color: "var(--phosphor-amber)" }}
           >
@@ -126,7 +125,7 @@ export function PulseEntry({
             <span
               key={tag}
               className="font-mono text-[9px]"
-              style={{ color: "var(--text-muted)", opacity: 0.5 }}
+              style={{ color: "var(--text-muted)" }}
             >
               #{tag}
             </span>

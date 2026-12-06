@@ -76,7 +76,7 @@ export default async function ProjectDetailPage({
         <div className="flex items-center gap-3 mb-3">
           <span
             className="font-mono text-xs tracking-widest"
-            style={{ color: "var(--text-muted)", opacity: 0.7 }}
+            style={{ color: "var(--text-muted)" }}
           >
             {project.catalogNumber}
           </span>
@@ -107,7 +107,6 @@ export default async function ProjectDetailPage({
             style={{
               borderColor: "var(--text-muted)",
               color: "var(--text-muted)",
-              opacity: 0.6,
             }}
           >
             {project.lifecycleStage === "in-drift"
@@ -134,7 +133,7 @@ export default async function ProjectDetailPage({
         <section className="mb-8">
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             Tech Stack
           </h2>
@@ -160,7 +159,7 @@ export default async function ProjectDetailPage({
         <section className="mb-8">
           <h2
             className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+            style={{ color: "var(--phosphor-amber)" }}
           >
             Links
           </h2>
@@ -209,7 +208,7 @@ export default async function ProjectDetailPage({
             <span
               key={tag}
               className="font-mono text-xs"
-              style={{ color: "var(--text-muted)", opacity: 0.5 }}
+              style={{ color: "var(--text-muted)" }}
             >
               #{tag}
             </span>

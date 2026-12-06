@@ -31,7 +31,7 @@ export default function ToolsPage() {
       >
         <span
           className="font-mono text-xs tracking-widest uppercase mb-1 block"
-          style={{ color: "var(--phosphor-amber)", opacity: 0.7 }}
+          style={{ color: "var(--phosphor-amber)" }}
         >
           Catalog Index // SYS_IND_05
         </span>
@@ -40,16 +40,16 @@ export default function ToolsPage() {
         </h1>
         <p 
           className="font-mono text-xs mt-2 uppercase"
-          style={{ color: "var(--text-muted)", opacity: 0.8 }}
+          style={{ color: "var(--text-muted)" }}
         >
           SYSTEM COMPONENT MANIFEST AND CAPABILITY MATRIX
         </p>
       </header>
 
       {/* Main ledger catalog list */}
-      <main>
+      <div>
         <InstrumentCatalog tools={tools} />
-      </main>
+      </div>
     </div>
   );
 }

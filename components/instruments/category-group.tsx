@@ -43,7 +43,7 @@ export function CategoryGroup({ category, count, children }: CategoryGroupProps)
             {category}
           </h2>
         </div>
-        <span style={{ color: "var(--text-muted)", opacity: 0.8 }}>
+        <span style={{ color: "var(--text-muted)" }}>
           TOTAL_INST: {count.toString().padStart(2, "0")}
         </span>
       </div>

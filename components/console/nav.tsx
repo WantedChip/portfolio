@@ -225,8 +225,6 @@ export function Nav() {
       <div
         id="nav-panel"
         ref={panelRef}
-        role="navigation"
-        aria-label="Main navigation"
         aria-hidden={!open}
         className="fixed right-0 top-0 z-40 flex h-full w-72 flex-col overflow-y-auto pt-20 pb-8"
         style={{
@@ -265,7 +263,7 @@ export function Nav() {
         </div>
 
         {/* Nav links */}
-        <nav className="flex flex-col px-4 pt-4 gap-1">
+        <nav aria-label="Main navigation" className="flex flex-col px-4 pt-4 gap-1">
           {NAV_ROUTES.map(({ label, href, code }) => {
             const isActive =
               href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -339,7 +337,7 @@ export function Nav() {
           </div>
           <p
             className="font-mono text-xs"
-            style={{ color: "var(--text-muted)", opacity: 0.5 }}
+            style={{ color: "var(--text-muted)" }}
           >
             Esc to close
           </p>

@@ -21,17 +21,18 @@ export function QuasarAnchor() {
   if (isGameRoute(pathname)) return null;
 
   return (
-    <Link
-      href="/"
-      aria-label={`${SITE_CONFIG.operatorHandle} — Home`}
-      className="group fixed left-6 top-6 z-40 flex items-center gap-3 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      style={
-        {
-          "--tw-ring-color": "var(--phosphor-amber)",
-          "--tw-ring-offset-color": "var(--void-black)",
-        } as React.CSSProperties
-      }
-    >
+    <header className="fixed left-6 top-6 z-40">
+      <Link
+        href="/"
+        aria-label={`${SITE_CONFIG.operatorHandle} — Home`}
+        className="group flex items-center gap-3 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        style={
+          {
+            "--tw-ring-color": "var(--phosphor-amber)",
+            "--tw-ring-offset-color": "var(--void-black)",
+          } as React.CSSProperties
+        }
+      >
       {/* SVG crosshair / quasar mark */}
       <svg
         width="28"
@@ -101,5 +102,6 @@ export function QuasarAnchor() {
         {SITE_CONFIG.operatorHandle}
       </span>
     </Link>
+    </header>
   );
 }
