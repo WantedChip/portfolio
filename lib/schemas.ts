@@ -26,6 +26,10 @@ export type LifecycleStage = z.infer<typeof lifecycleStage>;
 
 // ── Project ───────────────────────────────────────────────────────────────────
 
+export const planetKindSchema = z.enum(["gas", "ringed", "rocky", "ice"]);
+
+export type PlanetKind = z.infer<typeof planetKindSchema>;
+
 export const projectSchema = z.object({
   title:          z.string(),
   slug:           z.string(),
@@ -43,9 +47,11 @@ export const projectSchema = z.object({
   startDate:      z.string(),            // ISO date e.g. "2026-06-01"
   featured:       z.boolean().default(false),
   tags:           z.array(z.string()).default([]),
-  // Optional rendering hints — used by Phase 4 orbit engine
+  // Optional rendering hints — used by orbit & procedural planet engines
   scale:          z.number().optional(), // Manual size multiplier; defaults to 1 in renderer
   supersedes:     z.string().optional(), // Slug of an older project this replaces
+  planetKind:     planetKindSchema.optional(), // Optional procedural planet archetype override
+  seed:           z.string().optional(), // Optional deterministic seed override (look only)
 });
 
 export type Project = z.infer<typeof projectSchema>;

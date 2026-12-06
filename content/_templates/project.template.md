@@ -33,6 +33,8 @@ tags:                      # array of strings, defaults to []
 
 scale: 1                   # optional number, defaults to 1. Manual size multiplier for orbit rendering.
 supersedes: ""             # optional string — slug of an earlier project this one replaces, if any
+planetKind: ""             # optional: gas | ringed | rocky | ice (auto-seeded if omitted)
+seed: ""                   # optional string — overrides slug for planet appearance only
 ---
 
 Full markdown body goes here. This is the content of the project detail page below the
