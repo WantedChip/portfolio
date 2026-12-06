@@ -19,7 +19,7 @@ export async function markdownToHtml(markdown: string): Promise<string> {
   if (!markdown || !markdown.trim()) return "";
 
   const result = await remark()
-    .use(remarkHtml, { sanitize: false })
+    .use(remarkHtml, { sanitize: true })
     .process(markdown);
 
   return result.toString();
