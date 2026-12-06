@@ -14,6 +14,8 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSiteMode } from "@/components/console/site-mode-context";
+import { NebulaWash } from "@/components/console/nebula-wash";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 import { GameCanvas } from "@/components/game/game-canvas";
 import { ObservatoryTransition } from "@/components/console/observatory-transition";
 
@@ -35,74 +37,84 @@ export function ObservatoryClient() {
     setExitingHome(true);
   }, [reducedMotion, router]);
 
-  // Sensory warning gate when reducedMotion is active
+  // Sensory warning gate / static briefing plate when reducedMotion is active
   if (reducedMotion && !playAnyway) {
     return (
-      <div
-        className="min-h-dvh flex items-center justify-center p-6 bg-void"
-        style={{ color: "var(--text-primary)" }}
-      >
+      <>
+        <NebulaWash alwaysRender />
         <div
-          className="border max-w-md w-full p-6 font-mono text-xs space-y-6"
-          style={{
-            borderColor: "rgba(255, 92, 92, 0.4)",
-            backgroundColor: "rgba(11, 18, 38, 0.4)",
-          }}
+          className="min-h-dvh flex items-center justify-center px-4 py-12 sm:px-6"
+          style={{ color: "var(--text-primary)" }}
         >
-          {/* Header alert */}
-          <div
-            className="flex items-center gap-2 border-b pb-2"
-            style={{ borderColor: "rgba(255, 92, 92, 0.2)" }}
-          >
-            <span style={{ color: "var(--signal-red)" }}>▲ [SENSORY_ALERT]</span>
-            <span
-              className="ml-auto text-[9px]"
-              style={{ color: "var(--text-muted)" }}
+          <div className="w-full max-w-lg">
+            <Plate
+              title="OBSERVATORY"
+              plateNumber="PLATE OBS-00"
+              code="SENSORY_GATE"
+              showDefaultScaleBar
+              footerTitle="SIMULATION"
+              footerMeta={
+                <>
+                  <span>ID_OBS_GATE</span>
+                  <span>OS_REDUCED_MOTION_ACTIVE</span>
+                </>
+              }
+              contentClassName="p-6 font-mono text-xs space-y-5"
             >
-              ID_OBS_GATE
-            </span>
-          </div>
+              {/* Header alert */}
+              <div
+                className="flex items-center gap-2 border-b pb-2"
+                style={{ borderColor: "rgba(255, 92, 92, 0.25)" }}
+              >
+                <span style={{ color: "var(--signal-red)" }}>
+                  ▲ [SENSORY_ALERT]
+                </span>
+                <span
+                  className="ml-auto text-[11px]"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  ID_OBS_GATE
+                </span>
+              </div>
 
-          <h1 className="sr-only">Observatory Vector Combat Simulation</h1>
+              {/* Warning copy */}
+              <div
+                className="space-y-3 leading-relaxed"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <p>
+                  THE OBSERVATORY VECTOR SIMULATION CONTAINS HIGH-VELOCITY
+                  MOTION VECTORS AND TRANSITIONS.
+                </p>
+                <p>OS REDUCED MOTION PREFERENCE IS CURRENTLY ACTIVE.</p>
+              </div>
 
-          {/* Warning copy */}
-          <div
-            className="space-y-3 leading-relaxed"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <p>
-              THE OBSERVATORY VECTOR SIMULATION CONTAINS HIGH-VELOCITY MOTION
-              VECTORS AND TRANSITIONS.
-            </p>
-            <p>OS REDUCED MOTION PREFERENCE IS CURRENTLY ACTIVE.</p>
-          </div>
+              <ScaleDivider />
 
-          {/* Gated choices */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setPlayAnyway(true)}
-              className="flex-1 border px-3 py-2 text-center transition-colors hover:bg-amber/5 focus:outline-none"
-              style={{
-                borderColor: "var(--phosphor-amber)",
-                color: "var(--phosphor-amber)",
-              }}
-            >
-              RUN SIMULATION ANYWAY
-            </button>
-            <Link
-              href="/"
-              className="flex-1 border px-3 py-2 text-center transition-colors hover:bg-white/5 focus:outline-none"
-              style={{
-                borderColor: "rgba(136, 144, 166, 0.3)",
-                color: "var(--text-muted)",
-              }}
-            >
-              RETURN TO HOME
-            </Link>
+              {/* Gated choices */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPlayAnyway(true)}
+                  className="flex-1 border px-3 py-2 text-center transition-colors hover:bg-amber/5 focus:outline-none focus-visible:ring-1"
+                  style={{
+                    borderColor: "var(--phosphor-amber)",
+                    color: "var(--phosphor-amber)",
+                  }}
+                >
+                  RUN SIMULATION ANYWAY
+                </button>
+                <Link
+                  href="/"
+                  className="flex-1 border border-text-muted/30 px-3 py-2 text-center text-text-muted transition-colors hover:border-amber/40 hover:text-text-primary focus:outline-none focus-visible:ring-1"
+                >
+                  RETURN TO HOME
+                </Link>
+              </div>
+            </Plate>
           </div>
         </div>
-      </div>
+      </>
     );
   }
 

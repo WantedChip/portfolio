@@ -13,6 +13,8 @@
  */
 
 import Link from "next/link";
+import { NebulaWash } from "@/components/console/nebula-wash";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 
 export interface OuterRimSceneProps {
   onLaunchSimulation?: () => void;
@@ -20,35 +22,36 @@ export interface OuterRimSceneProps {
 
 export function OuterRimScene({ onLaunchSimulation }: OuterRimSceneProps) {
   return (
-    <div
-      className="flex min-h-dvh flex-col items-center justify-center bg-void px-6 py-12"
-      style={{ color: "var(--text-primary)" }}
-    >
-      <div className="flex w-full max-w-2xl flex-col items-center">
-        {/* Sector Header */}
-        <header className="mb-6 flex flex-col items-center text-center">
-          <span
-            className="font-mono text-xs uppercase tracking-[0.26em]"
-            style={{ color: "var(--phosphor-amber)" }}
+    <>
+      <NebulaWash alwaysRender />
+      <div
+        className="flex min-h-dvh flex-col items-center justify-center px-4 py-12 sm:px-6"
+        style={{ color: "var(--text-primary)" }}
+      >
+        <div className="w-full max-w-2xl">
+          <Plate
+            title="GRAVITATIONAL DRIFT"
+            plateNumber="PLATE OR-01"
+            code="OUTER_RIM"
+            showDefaultScaleBar
+            footerTitle="INTERCEPT"
+            footerMeta={
+              <>
+                <span>SECTOR // OUTER_RIM</span>
+                <span>GRAVITY SLINGSHOT &amp; PULSAR INTERCEPT</span>
+              </>
+            }
+            contentClassName="p-4 sm:p-6 flex flex-col items-center"
           >
-            SECTOR // OUTER_RIM
-          </span>
-          <h1
-            className="mt-2 font-display text-3xl leading-tight md:text-5xl"
-            style={{ color: "var(--text-primary)" }}
-          >
-            GRAVITATIONAL DRIFT
-          </h1>
-          <p
-            className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em]"
-            style={{ color: "var(--text-muted)" }}
-          >
-            GRAVITY SLINGSHOT &amp; PULSAR SIGNAL INTERCEPT
-          </p>
-        </header>
+            <p
+              className="mb-4 plate-label text-center"
+              style={{ color: "var(--phosphor-amber)" }}
+            >
+              SECTOR // OUTER_RIM — GRAVITY SLINGSHOT &amp; PULSAR SIGNAL INTERCEPT
+            </p>
 
-        {/* Static Tactical Schematic Plate */}
-        <div className="w-full border border-amber/20 bg-navy/30 p-3">
+            {/* Static Tactical Schematic Plate */}
+            <div className="w-full border border-amber/20 bg-navy/30 p-3">
           <svg
             viewBox="0 0 520 260"
             className="block h-auto w-full"
@@ -206,64 +209,67 @@ export function OuterRimScene({ onLaunchSimulation }: OuterRimSceneProps) {
           </svg>
         </div>
 
-        {/* Controls & Briefing Grid */}
-        <div className="mt-5 grid w-full grid-cols-1 gap-3 border border-amber/15 bg-navy/20 p-4 font-mono text-[11px] sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <div
-              className="text-[10px] uppercase tracking-widest"
-              style={{ color: "var(--phosphor-amber)" }}
-            >
-              [FLIGHT_CONTROLS]
+            {/* Controls & Briefing Grid */}
+            <ScaleDivider className="my-5" />
+            <div className="grid w-full grid-cols-1 gap-3 border border-amber/15 bg-navy/20 p-4 font-mono text-[11px] sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <div
+                  className="plate-label"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  [FLIGHT_CONTROLS]
+                </div>
+                <p style={{ color: "var(--text-muted)" }}>
+                  <span style={{ color: "var(--text-primary)" }}>A / D</span> or{" "}
+                  <span style={{ color: "var(--text-primary)" }}>◀ / ▶</span> — ROTATE PROBE
+                </p>
+                <p style={{ color: "var(--text-muted)" }}>
+                  <span style={{ color: "var(--text-primary)" }}>W / ▲</span> — MAIN THRUSTER
+                </p>
+                <p style={{ color: "var(--text-muted)" }}>
+                  <span style={{ color: "var(--text-primary)" }}>SPACE</span> — REPULSOR PULSE
+                </p>
+                <p style={{ color: "var(--text-muted)" }}>
+                  <span style={{ color: "var(--text-primary)" }}>ESC / P</span> — PAUSE SIMULATION
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <div
+                  className="plate-label"
+                  style={{ color: "var(--phosphor-green)" }}
+                >
+                  [MISSION_PARAMETERS]
+                </div>
+                <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  SLINGSHOT FAST PAST GRAVITY WELLS TO INTERCEPT PULSAR BEACONS AND
+                  STACK MULTIPLIERS.
+                </p>
+                <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  TRIGGER REPULSOR PULSE TO DEFLECT ROAMING VOID MINES AND BREAK
+                  EVENT HORIZON LOCK.
+                </p>
+              </div>
             </div>
-            <p style={{ color: "var(--text-muted)" }}>
-              <span style={{ color: "var(--text-primary)" }}>A / D</span> or{" "}
-              <span style={{ color: "var(--text-primary)" }}>◀ / ▶</span> — ROTATE PROBE
-            </p>
-            <p style={{ color: "var(--text-muted)" }}>
-              <span style={{ color: "var(--text-primary)" }}>W / ▲</span> — MAIN THRUSTER
-            </p>
-            <p style={{ color: "var(--text-muted)" }}>
-              <span style={{ color: "var(--text-primary)" }}>SPACE</span> — REPULSOR PULSE
-            </p>
-            <p style={{ color: "var(--text-muted)" }}>
-              <span style={{ color: "var(--text-primary)" }}>ESC / P</span> — PAUSE SIMULATION
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <div
-              className="text-[10px] uppercase tracking-widest"
-              style={{ color: "var(--phosphor-green)" }}
-            >
-              [MISSION_PARAMETERS]
-            </div>
-            <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              SLINGSHOT FAST PAST GRAVITY WELLS TO INTERCEPT PULSAR BEACONS AND
-              STACK MULTIPLIERS.
-            </p>
-            <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              TRIGGER REPULSOR PULSE TO DEFLECT ROAMING VOID MINES AND BREAK
-              EVENT HORIZON LOCK.
-            </p>
-          </div>
-        </div>
 
-        {/* Action Controls */}
-        <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onLaunchSimulation}
-            className="flex-1 border border-amber bg-amber/10 px-5 py-3 text-center font-mono text-xs uppercase tracking-[0.2em] text-amber transition-colors hover:bg-amber/20 focus:outline-none focus-visible:ring-1"
-          >
-            LAUNCH SIMULATION
-          </button>
-          <Link
-            href="/"
-            className="flex-1 border border-text-muted/30 px-5 py-3 text-center font-mono text-xs uppercase tracking-[0.2em] text-text-muted transition-colors hover:border-amber/40 hover:text-text-primary focus:outline-none focus-visible:ring-1"
-          >
-            RETURN HOME
-          </Link>
+            {/* Action Controls */}
+            <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={onLaunchSimulation}
+                className="flex-1 border border-amber bg-amber/10 px-5 py-3 text-center font-mono text-xs uppercase tracking-[0.2em] text-amber transition-colors hover:bg-amber/20 focus:outline-none focus-visible:ring-1"
+              >
+                LAUNCH SIMULATION
+              </button>
+              <Link
+                href="/"
+                className="flex-1 border border-text-muted/30 px-5 py-3 text-center font-mono text-xs uppercase tracking-[0.2em] text-text-muted transition-colors hover:border-amber/40 hover:text-text-primary focus:outline-none focus-visible:ring-1"
+              >
+                RETURN HOME
+              </Link>
+            </div>
+          </Plate>
         </div>
       </div>
-    </div>
+    </>
   );
 }

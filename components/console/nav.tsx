@@ -34,6 +34,20 @@ import { NAV_ROUTES } from "@/lib/site-config";
 
 // ── Nav items sourced from lib/site-config.ts ─────────────────────────────────
 
+const TOGGLE_CORNERS = [
+  "top-0.5 left-0.5 border-t border-l",
+  "top-0.5 right-0.5 border-t border-r",
+  "bottom-0.5 left-0.5 border-b border-l",
+  "bottom-0.5 right-0.5 border-b border-r",
+] as const;
+
+const PANEL_CORNERS = [
+  "top-2 left-2 border-t border-l",
+  "top-2 right-2 border-t border-r",
+  "bottom-2 left-2 border-b border-l",
+  "bottom-2 right-2 border-b border-r",
+] as const;
+
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function Nav() {
@@ -172,7 +186,7 @@ export function Nav() {
         aria-expanded={open}
         aria-controls="nav-panel"
         aria-label={open ? "Close navigation" : "Open navigation"}
-        className="fixed right-6 top-6 z-50 flex h-10 w-10 flex-col items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="fixed right-6 top-6 z-50 flex h-10 w-10 flex-col items-center justify-center gap-1.5 border border-text-muted/25 bg-void/85 transition-colors duration-150 hover:border-amber/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         style={
           {
             "--tw-ring-color": "var(--phosphor-amber)",
@@ -180,6 +194,13 @@ export function Nav() {
           } as React.CSSProperties
         }
       >
+        {TOGGLE_CORNERS.map((pos) => (
+          <span
+            key={pos}
+            aria-hidden="true"
+            className={`pointer-events-none absolute h-1.5 w-1.5 border-amber/60 ${pos}`}
+          />
+        ))}
         {/* Three-bar → X morphing lines — kept as CSS transitions (trivial, non-layout) */}
         <span
           className="block h-px w-6 origin-center transition-transform duration-200"
@@ -226,7 +247,7 @@ export function Nav() {
         id="nav-panel"
         ref={panelRef}
         aria-hidden={!open}
-        className="fixed right-0 top-0 z-40 flex h-full w-72 flex-col overflow-y-auto pt-20 pb-8"
+        className="fixed right-0 top-0 z-40 flex h-full w-72 flex-col overflow-y-auto border-l border-text-muted/25 pt-20 pb-8"
         style={{
           backgroundColor: "var(--deep-navy)",
           // Initial state — GSAP takes over from here
@@ -235,6 +256,14 @@ export function Nav() {
           // No CSS transition — GSAP drives this entirely
         }}
       >
+        {PANEL_CORNERS.map((pos) => (
+          <span
+            key={pos}
+            aria-hidden="true"
+            className={`pointer-events-none absolute h-2 w-2 border-amber/60 ${pos}`}
+          />
+        ))}
+
         {/* DrawSVG border: an SVG line on the left edge of the panel */}
         <svg
           className="absolute left-0 top-0 h-full w-px overflow-visible"
@@ -253,13 +282,18 @@ export function Nav() {
         </svg>
 
         {/* Console header */}
-        <div className="px-8 pb-6 border-b" style={{ borderColor: "rgba(255, 180, 84, 0.1)" }}>
+        <div className="px-8 pb-5 border-b border-text-muted/25">
           <span
-            className="font-mono text-xs tracking-widest uppercase"
+            className="plate-title block text-xs"
             style={{ color: "var(--phosphor-amber)" }}
           >
             Navigation
           </span>
+          <div
+            aria-hidden="true"
+            className="mt-3 h-1 w-full border border-text-muted/20"
+            style={{ backgroundImage: "var(--scale-bar)" }}
+          />
         </div>
 
         {/* Nav links */}
@@ -298,7 +332,7 @@ export function Nav() {
 
                 {/* Label */}
                 <span
-                  className="font-sans text-sm tracking-wide"
+                  className="font-sans text-xs font-medium uppercase tracking-[var(--tracking-title)]"
                   style={{
                     color: isActive
                       ? "var(--text-primary)"
@@ -323,12 +357,11 @@ export function Nav() {
 
         {/* Footer */}
         <div
-          className="mt-auto px-8 pt-6 border-t space-y-4"
-          style={{ borderColor: "rgba(255, 180, 84, 0.1)" }}
+          className="mt-auto px-8 pt-6 border-t border-text-muted/25 space-y-4"
         >
           <div className="flex items-center justify-between gap-3">
             <span
-              className="font-mono text-[10px] tracking-widest uppercase"
+              className="plate-label"
               style={{ color: "var(--text-muted)" }}
             >
               Sector View

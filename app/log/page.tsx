@@ -11,6 +11,7 @@ import type { Metadata } from "next";
 import { getAllUpdates, getProjectBySlug } from "@/lib/content";
 import { markdownToHtml } from "@/lib/markdown";
 import { PulseEntry } from "@/components/log/pulse-entry";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 
 export const metadata: Metadata = {
   title: "Pulsar Log",
@@ -39,53 +40,57 @@ export default async function LogPage() {
 
   return (
     <div
-      className="min-h-dvh px-6 pt-24 pb-16 max-w-2xl mx-auto"
+      className="min-h-dvh px-4 pt-20 pb-20 sm:px-6"
       style={{ color: "var(--text-primary)" }}
     >
-      {/* Console telemetry header */}
-      <header
-        className="mb-10 border-b pb-6 font-mono text-xs"
-        style={{ borderColor: "rgba(136, 144, 166, 0.15)" }}
-      >
-        <span style={{ color: "var(--phosphor-amber)" }}>
-          SYS_LOG // PULSAR_PERIODICS
-        </span>
-        <h1
-          className="font-display text-3xl md:text-4xl leading-tight mt-2"
-          style={{ color: "var(--text-primary)" }}
+      <div className="mx-auto w-full max-w-3xl">
+        <Plate
+          title="PULSAR LOG"
+          plateNumber="PLATE 06"
+          code="CHRONO"
+          showDefaultScaleBar
+          footerTitle="PERIODICS"
+          footerMeta={
+            <>
+              <span>SYS_LOG // PULSAR_PERIODICS</span>
+              <span>
+                {updatesWithHtml.length}{" "}
+                {updatesWithHtml.length === 1 ? "ENTRY" : "ENTRIES"} LOGGED
+              </span>
+            </>
+          }
+          contentClassName="p-6 sm:p-8"
         >
-          Pulsar Log
-        </h1>
-        <p
-          className="mt-1 uppercase"
-          style={{ color: "var(--text-muted)" }}
-        >
-          PERIODIC WORKSPACE MILESTONES AND SYSTEM ACTIVITY FEEDS
-        </p>
-      </header>
+          {/* Console telemetry header */}
+          <header className="font-mono text-xs">
+            <span className="plate-label text-amber">
+              SYS_LOG // PULSAR_PERIODICS
+            </span>
+            <p className="mt-2 plate-label text-text-muted">
+              PERIODIC WORKSPACE MILESTONES AND SYSTEM ACTIVITY FEEDS
+            </p>
+          </header>
 
-      {/* Timeline entries list */}
-      <div className="relative pl-1">
-        {updatesWithHtml.length === 0 ? (
-          <div
-            className="font-mono text-xs italic border border-dashed p-6 text-center"
-            style={{
-              borderColor: "rgba(136, 144, 166, 0.15)",
-              color: "var(--text-muted)",
-            }}
-          >
-            [SYSTEM_LOG] NO SYSTEM ACTIVITY LOGGED YET.
+          <ScaleDivider className="my-6" />
+
+          {/* Timeline entries list */}
+          <div className="relative pl-1">
+            {updatesWithHtml.length === 0 ? (
+              <div className="font-mono text-xs italic border border-dashed border-text-muted/20 p-6 text-center text-text-muted">
+                [SYSTEM_LOG] NO SYSTEM ACTIVITY LOGGED YET.
+              </div>
+            ) : (
+              updatesWithHtml.map((item, idx) => (
+                <PulseEntry
+                  key={idx}
+                  update={item.update}
+                  htmlBody={item.htmlBody}
+                  relatedProjectTitle={item.relatedProjectTitle}
+                />
+              ))
+            )}
           </div>
-        ) : (
-          updatesWithHtml.map((item, idx) => (
-            <PulseEntry
-              key={idx}
-              update={item.update}
-              htmlBody={item.htmlBody}
-              relatedProjectTitle={item.relatedProjectTitle}
-            />
-          ))
-        )}
+        </Plate>
       </div>
     </div>
   );

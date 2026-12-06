@@ -13,6 +13,7 @@
 
 import type { ReactNode, RefObject } from "react";
 import Link from "next/link";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 
 export interface Ngc404SceneProps {
   rootRef?: RefObject<HTMLDivElement | null>;
@@ -36,40 +37,37 @@ export function Ngc404Scene({
   return (
     <div
       ref={rootRef}
-      className="min-h-dvh flex flex-col items-center justify-center px-6 pt-24 pb-16 bg-void"
+      className="min-h-dvh flex flex-col items-center justify-center px-4 pt-20 pb-20 sm:px-6"
       style={{ color: "var(--text-primary)" }}
     >
-      <div className="w-full max-w-xl flex flex-col items-center text-center">
-        {/* Catalog Header */}
-        <header className="mb-6 flex flex-col items-center">
-          <span
-            className="font-mono text-xs tracking-widest uppercase"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            ERR_COORDINATE // 404
-          </span>
-
-          <h1
-            ref={titleRef}
-            className="font-display text-4xl md:text-5xl leading-tight mt-2"
-            style={{ color: "var(--text-primary)" }}
-          >
-            NGC-404
-          </h1>
-
-          <p
-            className="mt-1.5 font-mono text-xs tracking-[0.25em] uppercase"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            MIRACH&apos;S GHOST
-          </p>
-        </header>
-
-        {/* Visual Stage: Static SVG star-atlas plate + optional Fx canvas overlay */}
-        <div
-          ref={stageRef}
-          className="relative w-full max-w-[440px] aspect-[4/3] my-2 border border-amber/15 bg-navy/25 overflow-hidden"
+      <div className="w-full max-w-2xl">
+        <Plate
+          title="NGC-404"
+          plateNumber="PLATE 404"
+          code="MIRACH'S GHOST"
+          showDefaultScaleBar
+          titleRef={titleRef}
+          footerTitle="ERR_COORDINATE"
+          footerMeta={
+            <>
+              <span>RA 01H 09M 27S</span>
+              <span>DEC +35° 43′ 05″</span>
+            </>
+          }
+          contentClassName="p-5 sm:p-8 flex flex-col items-center text-center"
         >
+          <p
+            className="mb-4 plate-label"
+            style={{ color: "var(--phosphor-amber)" }}
+          >
+            ERR_COORDINATE // 404 — MIRACH&apos;S GHOST
+          </p>
+
+          {/* Visual Stage: Static SVG star-atlas plate + optional Fx canvas overlay */}
+          <div
+            ref={stageRef}
+            className="relative w-full max-w-[440px] aspect-[4/3] my-2 border border-amber/20 bg-navy/25 overflow-hidden"
+          >
           {/* Static SVG — obscured galaxy behind Mirach's glare + distant Outer Rim slingshot vector */}
           <svg
             viewBox="0 0 400 300"
@@ -293,9 +291,11 @@ export function Ngc404Scene({
           {fxLayer}
         </div>
 
+        <ScaleDivider className="my-6 max-w-[440px]" />
+
         {/* Plain, in-voice copy */}
         <p
-          className="mt-6 max-w-md font-sans text-sm md:text-base leading-relaxed"
+          className="max-w-md font-sans text-sm md:text-base leading-relaxed"
           style={{ color: "var(--text-muted)" }}
         >
           NGC-404 — the coordinate you&apos;re looking for exists, it&apos;s just
@@ -392,6 +392,7 @@ export function Ngc404Scene({
             </Link>
           )}
         </div>
+        </Plate>
       </div>
     </div>
   );

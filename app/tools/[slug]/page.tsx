@@ -16,6 +16,7 @@ import Link from "next/link";
 import { getAllTools, getToolBySlug } from "@/lib/content";
 import { markdownToHtml } from "@/lib/markdown";
 import { LifecycleBadge } from "@/components/solar-system/lifecycle-badge";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 
 // ── Pre-rendered paths ────────────────────────────────────────────────────────
 
@@ -55,173 +56,184 @@ export default async function ToolDetailPage({
 
   return (
     <div
-      className="min-h-dvh px-6 pt-24 pb-16 max-w-3xl mx-auto"
+      className="min-h-dvh px-4 pt-20 pb-20 sm:px-6"
       style={{ color: "var(--text-primary)" }}
     >
-      {/* Catalog navigation uplink */}
-      <Link
-        href="/tools"
-        className="inline-flex items-center gap-2 font-mono text-xs tracking-widest uppercase mb-10 hover:opacity-85"
-        style={{ color: "var(--text-muted)" }}
-      >
-        <span aria-hidden="true">←</span>
-        Instrument Ledger
-      </Link>
-
-      {/* Header identification */}
-      <header className="mb-6">
-        <h1
-          className="font-display text-3xl md:text-4xl leading-tight mb-3"
-          style={{ color: "var(--text-primary)" }}
+      <div className="mx-auto w-full max-w-3xl">
+        <Plate
+          title={tool.title}
+          plateNumber="SPEC SHEET"
+          code={tool.slug.slice(0, 8).toUpperCase()}
+          showDefaultScaleBar
+          footerTitle="INSTRUMENTS"
+          footerMeta={
+            <>
+              <LifecycleBadge stage={tool.lifecycleStage} />
+              <span>{tool.category.toUpperCase()}</span>
+            </>
+          }
+          contentClassName="p-6 sm:p-8"
         >
-          {tool.title}
-        </h1>
-        <p
-          className="font-sans text-sm leading-relaxed max-w-prose"
-          style={{ color: "var(--text-muted)" }}
-        >
-          {tool.summary}
-        </p>
-      </header>
-
-      {/* Specification ledger block */}
-      <section
-        className="border p-4 mb-8 font-mono text-xs"
-        style={{
-          borderColor: "rgba(136, 144, 166, 0.15)",
-          backgroundColor: "rgba(11, 18, 38, 0.2)",
-        }}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-6">
-          <div className="flex justify-between border-b pb-1.5 md:border-b-0 md:pb-0" style={{ borderColor: "rgba(136,144,166,0.08)" }}>
-            <span style={{ color: "var(--text-muted)" }}>[SPEC_ID]</span>
-            <span className="uppercase" style={{ color: "var(--phosphor-amber)" }}>
-              {tool.slug.slice(0, 8)}
-            </span>
-          </div>
-          <div className="flex justify-between border-b pb-1.5 md:border-b-0 md:pb-0" style={{ borderColor: "rgba(136,144,166,0.08)" }}>
-            <span style={{ color: "var(--text-muted)" }}>[SECTOR]</span>
-            <span className="uppercase">{tool.category}</span>
-          </div>
-          <div className="flex justify-between border-b pb-1.5 md:border-b-0 md:pb-0" style={{ borderColor: "rgba(136,144,166,0.08)" }}>
-            <span style={{ color: "var(--text-muted)" }}>[STATUS]</span>
-            <LifecycleBadge stage={tool.lifecycleStage} />
-          </div>
-          <div className="flex justify-between">
-            <span style={{ color: "var(--text-muted)" }}>[MATRIX]</span>
-            <span>OK // STATIC_SPEC</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Graceful empty content states */}
-      {(tool.lifecycleStage === "in-drift" || tool.lifecycleStage === "nebula") &&
-        !htmlBody && (
-          <div
-            className="border-l pl-4 py-2 mb-8 font-mono text-xs italic"
-            style={{
-              borderColor: "var(--text-muted)",
-              color: "var(--text-muted)",
-            }}
+          {/* Catalog navigation uplink */}
+          <Link
+            href="/tools"
+            className="inline-flex items-center gap-2 plate-label mb-6 hover:text-amber transition-colors"
+            style={{ color: "var(--text-muted)" }}
           >
-            {tool.lifecycleStage === "in-drift"
-              ? "Status: In Drift — conceptual phase only. Telemetry unregistered."
-              : "Status: Nebula — system defined. Core telemetry channel currently offline."}
-          </div>
-        )}
+            <span aria-hidden="true">←</span>
+            Instrument Ledger
+          </Link>
 
-      {/* Detailed specs text */}
-      {htmlBody && (
-        <article
-          className="prose-section mb-8"
-          dangerouslySetInnerHTML={{ __html: htmlBody }}
-          style={{
-            fontFamily: "var(--font-body)",
-            lineHeight: "1.7",
-            color: "var(--text-muted)",
-          }}
-        />
-      )}
+          {/* Header identification */}
+          <header className="mb-6">
+            <p
+              className="font-sans text-sm leading-relaxed max-w-prose"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {tool.summary}
+            </p>
+          </header>
 
-      {/* Component technologies specifications */}
-      {tool.techStack.length > 0 && (
-        <section className="mb-6 border-t pt-6" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
-          <h2
-            className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            Component Registry
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {tool.techStack.map((tech) => (
-              <span
-                key={tech}
-                className="font-mono text-[10px] px-2 py-0.5 border"
+          {/* Specification ledger block */}
+          <section className="border border-text-muted/20 bg-navy/20 p-4 mb-6 font-mono text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-2 gap-x-6">
+              <div className="flex justify-between border-b border-text-muted/10 pb-1.5 md:border-b-0 md:pb-0">
+                <span style={{ color: "var(--text-muted)" }}>[SPEC_ID]</span>
+                <span
+                  className="uppercase"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  {tool.slug.slice(0, 8)}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-text-muted/10 pb-1.5 md:border-b-0 md:pb-0">
+                <span style={{ color: "var(--text-muted)" }}>[SECTOR]</span>
+                <span className="uppercase">{tool.category}</span>
+              </div>
+              <div className="flex justify-between border-b border-text-muted/10 pb-1.5 md:border-b-0 md:pb-0">
+                <span style={{ color: "var(--text-muted)" }}>[STATUS]</span>
+                <LifecycleBadge stage={tool.lifecycleStage} />
+              </div>
+              <div className="flex justify-between">
+                <span style={{ color: "var(--text-muted)" }}>[MATRIX]</span>
+                <span>OK // STATIC_SPEC</span>
+              </div>
+            </div>
+          </section>
+
+          <ScaleDivider className="mb-6" />
+
+          {/* Graceful empty content states */}
+          {(tool.lifecycleStage === "in-drift" ||
+            tool.lifecycleStage === "nebula") &&
+            !htmlBody && (
+              <div
+                className="border-l pl-4 py-2 mb-6 font-mono text-xs italic"
                 style={{
-                  borderColor: "rgba(136, 144, 166, 0.15)",
+                  borderColor: "var(--text-muted)",
                   color: "var(--text-muted)",
                 }}
               >
-                {tech}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Interface hyperlinks */}
-      {tool.links && (tool.links.repo || tool.links.live) && (
-        <section className="mb-6 border-t pt-6" style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}>
-          <h2
-            className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            Uplink Channels
-          </h2>
-          <div className="flex flex-wrap gap-4">
-            {tool.links.repo && (
-              <a
-                href={tool.links.repo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-xs uppercase"
-                style={{ color: "var(--phosphor-amber)" }}
-              >
-                → [REPOSITORY_LINK]
-              </a>
+                {tool.lifecycleStage === "in-drift"
+                  ? "Status: In Drift — conceptual phase only. Telemetry unregistered."
+                  : "Status: Nebula — system defined. Core telemetry channel currently offline."}
+              </div>
             )}
-            {tool.links.live && (
-              <a
-                href={tool.links.live}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-xs uppercase"
-                style={{ color: "var(--phosphor-green)" }}
-              >
-                → [LIVE_INTERFACE]
-              </a>
-            )}
-          </div>
-        </section>
-      )}
 
-      {/* Hash classifications */}
-      {tool.tags.length > 0 && (
-        <div
-          className="flex flex-wrap gap-x-3 gap-y-1.5 pt-4 border-t"
-          style={{ borderColor: "rgba(136, 144, 166, 0.12)" }}
-        >
-          {tool.tags.map((tag) => (
-            <span
-              key={tag}
-              className="font-mono text-[10px]"
-              style={{ color: "var(--text-muted)" }}
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      )}
+          {/* Detailed specs text */}
+          {htmlBody && (
+            <article
+              className="prose-section mb-8"
+              dangerouslySetInnerHTML={{ __html: htmlBody }}
+              style={{
+                fontFamily: "var(--font-body)",
+                lineHeight: "1.7",
+                color: "var(--text-muted)",
+              }}
+            />
+          )}
+
+          {/* Component technologies specifications */}
+          {tool.techStack.length > 0 && (
+            <>
+              <ScaleDivider className="mb-6" />
+              <section className="mb-6">
+                <h2
+                  className="font-sans text-xs font-medium uppercase tracking-[0.24em] mb-3"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  Component Registry
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {tool.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="font-mono text-[11px] px-2 py-0.5 border border-text-muted/20"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Interface hyperlinks */}
+          {tool.links && (tool.links.repo || tool.links.live) && (
+            <>
+              <ScaleDivider className="mb-6" />
+              <section className="mb-6">
+                <h2
+                  className="font-sans text-xs font-medium uppercase tracking-[0.24em] mb-3"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  Uplink Channels
+                </h2>
+                <div className="flex flex-wrap gap-4">
+                  {tool.links.repo && (
+                    <a
+                      href={tool.links.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-xs uppercase"
+                      style={{ color: "var(--phosphor-amber)" }}
+                    >
+                      → [REPOSITORY_LINK]
+                    </a>
+                  )}
+                  {tool.links.live && (
+                    <a
+                      href={tool.links.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-xs uppercase"
+                      style={{ color: "var(--phosphor-green)" }}
+                    >
+                      → [LIVE_INTERFACE]
+                    </a>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Hash classifications */}
+          {tool.tags.length > 0 && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 pt-4 border-t border-text-muted/20">
+              {tool.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="font-mono text-[11px]"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </Plate>
+      </div>
     </div>
   );
 }

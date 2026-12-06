@@ -12,7 +12,7 @@
  * Keyboard accessible: Enter/Space triggers the onClick handler.
  */
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { generateClusterPoints, type ClusterPoint } from "@/lib/orbit-math";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -52,6 +52,7 @@ export function GalaxyCluster({
   active = false,
 }: GalaxyClusterProps) {
   const [hovered, setHovered] = useState(false);
+  const washId = useId();
   const isHighlighted = hovered || active;
 
   // Generate cluster points — memoized, only recomputes if props change
@@ -88,6 +89,22 @@ export function GalaxyCluster({
       aria-label={`Navigate to ${label}`}
       style={{ cursor: "pointer", outline: "none" }}
     >
+      <defs>
+        <radialGradient id={washId} cx="50%" cy="50%" r="50%">
+          <stop
+            offset="0%"
+            stopColor="var(--nebula-blue-hi)"
+            stopOpacity={isHighlighted ? 0.18 : 0.13}
+          />
+          <stop
+            offset="48%"
+            stopColor="var(--nebula-blue)"
+            stopOpacity={isHighlighted ? 0.3 : 0.22}
+          />
+          <stop offset="100%" stopColor="var(--nebula-blue)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
       {/* Invisible hit area — larger than visible cluster for easier clicking */}
       <circle
         cx={0}
@@ -95,6 +112,17 @@ export function GalaxyCluster({
         r={radius * 1.4}
         fill="transparent"
         stroke="none"
+      />
+
+      {/* Oblique nebula wash gradient */}
+      <ellipse
+        cx={0}
+        cy={0}
+        rx={radius * 1.45}
+        ry={radius * 1.08}
+        transform="rotate(-14)"
+        fill={`url(#${washId})`}
+        style={{ pointerEvents: "none" }}
       />
 
       {/* Glow halo — visible on hover/focus */}
@@ -132,17 +160,18 @@ export function GalaxyCluster({
         style={{ transition: "r 0.3s, opacity 0.3s" }}
       />
 
-      {/* Label */}
+      {/* Label — tracked Inter caps (Phase 14 D4, CSS tracking only) */}
       <text
         x={0}
         y={radius + 20}
         textAnchor="middle"
-        fontFamily="var(--font-mono)"
+        fontFamily="var(--font-body), system-ui, sans-serif"
+        fontWeight={500}
         fontSize="10"
-        letterSpacing="2"
         fill={isHighlighted ? accentColor : "var(--text-muted)"}
         opacity={1}
         style={{
+          letterSpacing: "var(--tracking-title)",
           transition: "fill 0.3s, opacity 0.3s",
           userSelect: "none",
           textTransform: "uppercase",

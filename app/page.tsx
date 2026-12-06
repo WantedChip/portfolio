@@ -9,6 +9,7 @@
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import { GalaxyMap } from "@/components/galaxy/galaxy-map";
 import { CurrentOrbitStrip } from "@/components/galaxy/current-orbit-strip";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -44,8 +45,42 @@ export default function HomePage() {
             <CurrentOrbitStrip />
           </div>
 
-          {/* Bottom-right — reserved for ViewModeToggle + AudioToggle (rendered in layout) */}
-          <div className="w-28 h-9" aria-hidden="true" />
+          {/* Bottom-right — 3D Deep Field portal cue above reserved corner toggles */}
+          <div className="flex flex-col items-end gap-3">
+            <Link
+              href="/cosmos"
+              className="pointer-events-auto group relative inline-flex items-center gap-3 border border-text-muted/30 bg-void/85 px-4 py-2.5 transition-colors duration-150 hover:border-amber/65 hover:bg-navy/70 focus:outline-none focus-visible:ring-2"
+              style={
+                {
+                  "--tw-ring-color": "var(--phosphor-amber)",
+                } as React.CSSProperties
+              }
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 left-0.5 h-1.5 w-1.5 border-t border-l border-amber/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 right-0.5 h-1.5 w-1.5 border-t border-r border-amber/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0.5 left-0.5 h-1.5 w-1.5 border-b border-l border-amber/60"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0.5 right-0.5 h-1.5 w-1.5 border-b border-r border-amber/60"
+              />
+              <span className="font-sans text-[11px] font-medium uppercase tracking-[0.28em] text-text-primary transition-colors group-hover:text-amber">
+                Enter Deep Field
+              </span>
+              <span className="plate-label text-amber">[3D]</span>
+            </Link>
+
+            {/* Reserved for ViewModeToggle + AudioToggle (rendered in layout) */}
+            <div className="w-32 h-9" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </div>

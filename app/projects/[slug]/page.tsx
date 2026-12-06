@@ -19,6 +19,7 @@ import Link from "next/link";
 import { getAllProjects, getProjectBySlug } from "@/lib/content";
 import { markdownToHtml } from "@/lib/markdown";
 import { LifecycleBadge } from "@/components/solar-system/lifecycle-badge";
+import { Plate, ScaleDivider } from "@/components/plate/plate";
 
 // ── Static params ─────────────────────────────────────────────────────────────
 
@@ -58,163 +59,178 @@ export default async function ProjectDetailPage({
 
   return (
     <div
-      className="min-h-dvh px-6 pt-24 pb-16 max-w-3xl mx-auto"
+      className="min-h-dvh px-4 pt-20 pb-20 sm:px-6"
       style={{ color: "var(--text-primary)" }}
     >
-      {/* ── Back link ── */}
-      <Link
-        href="/projects"
-        className="inline-flex items-center gap-2 font-mono text-xs tracking-widest uppercase mb-10"
-        style={{ color: "var(--text-muted)" }}
-      >
-        <span aria-hidden="true">←</span>
-        Solar System
-      </Link>
-
-      {/* ── Header ── */}
-      <header className="mb-8">
-        <div className="flex items-center gap-3 mb-3">
-          <span
-            className="font-mono text-xs tracking-widest"
+      <div className="mx-auto w-full max-w-3xl">
+        <Plate
+          title={project.title}
+          plateNumber={project.catalogNumber}
+          code="SOL-SYS"
+          showDefaultScaleBar
+          footerTitle="SOLAR SYSTEM"
+          footerMeta={
+            <>
+              <LifecycleBadge stage={project.lifecycleStage} />
+              <span>START // {project.startDate}</span>
+            </>
+          }
+          contentClassName="p-6 sm:p-8"
+        >
+          {/* ── Back link ── */}
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-2 plate-label mb-6 hover:text-amber transition-colors"
             style={{ color: "var(--text-muted)" }}
           >
-            {project.catalogNumber}
-          </span>
-          <LifecycleBadge stage={project.lifecycleStage} />
-        </div>
+            <span aria-hidden="true">←</span>
+            Solar System
+          </Link>
 
-        <h1
-          className="font-display text-4xl md:text-5xl leading-tight mb-4"
-          style={{ color: "var(--text-primary)" }}
-        >
-          {project.title}
-        </h1>
-
-        <p
-          className="font-sans text-base leading-relaxed max-w-prose"
-          style={{ color: "var(--text-muted)" }}
-        >
-          {project.summary}
-        </p>
-      </header>
-
-      {/* ── Status message for minimal-content stages ── */}
-      {(project.lifecycleStage === "in-drift" ||
-        project.lifecycleStage === "nebula") &&
-        !htmlBody && (
-          <div
-            className="border-l-2 pl-4 py-2 mb-8 font-mono text-sm"
-            style={{
-              borderColor: "var(--text-muted)",
-              color: "var(--text-muted)",
-            }}
-          >
-            {project.lifecycleStage === "in-drift"
-              ? "Status: In Drift — idea only. No implementation has started."
-              : "Status: Nebula — concept defined. No implementation has started."}
-          </div>
-        )}
-
-      {/* ── Markdown body ── */}
-      {htmlBody && (
-        <div
-          className="prose-section mb-10"
-          dangerouslySetInnerHTML={{ __html: htmlBody }}
-          style={{
-            fontFamily: "var(--font-body)",
-            lineHeight: "1.75",
-            color: "var(--text-muted)",
-          }}
-        />
-      )}
-
-      {/* ── Tech stack ── */}
-      {project.techStack.length > 0 && (
-        <section className="mb-8">
-          <h2
-            className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            Tech Stack
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {project.techStack.map((tech) => (
+          {/* ── Header ── */}
+          <header className="mb-6">
+            <div className="flex flex-wrap items-center gap-3 mb-3">
               <span
-                key={tech}
-                className="font-mono text-xs px-2 py-1 border"
+                className="plate-label"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {project.catalogNumber}
+              </span>
+              <LifecycleBadge stage={project.lifecycleStage} />
+            </div>
+
+            <p
+              className="font-sans text-base leading-relaxed max-w-prose"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {project.summary}
+            </p>
+          </header>
+
+          <ScaleDivider className="mb-6" />
+
+          {/* ── Status message for minimal-content stages ── */}
+          {(project.lifecycleStage === "in-drift" ||
+            project.lifecycleStage === "nebula") &&
+            !htmlBody && (
+              <div
+                className="border-l-2 pl-4 py-2 mb-6 font-mono text-sm"
                 style={{
-                  borderColor: "rgba(136, 144, 166, 0.3)",
+                  borderColor: "var(--text-muted)",
                   color: "var(--text-muted)",
                 }}
               >
-                {tech}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
+                {project.lifecycleStage === "in-drift"
+                  ? "Status: In Drift — idea only. No implementation has started."
+                  : "Status: Nebula — concept defined. No implementation has started."}
+              </div>
+            )}
 
-      {/* ── Links ── */}
-      {project.links && (
-        <section className="mb-8">
-          <h2
-            className="font-mono text-xs tracking-widest uppercase mb-3"
-            style={{ color: "var(--phosphor-amber)" }}
-          >
-            Links
-          </h2>
-          <div className="flex flex-wrap gap-4">
-            {project.links.repo && (
-              <a
-                href={project.links.repo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm"
-                style={{ color: "var(--phosphor-amber)" }}
-              >
-                → Repository
-              </a>
-            )}
-            {project.links.live && (
-              <a
-                href={project.links.live}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm"
-                style={{ color: "var(--phosphor-green)" }}
-              >
-                → Live
-              </a>
-            )}
-            {project.links.demo && (
-              <a
-                href={project.links.demo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-sm"
-                style={{ color: "var(--phosphor-green)" }}
-              >
-                → Demo
-              </a>
-            )}
-          </div>
-        </section>
-      )}
+          {/* ── Markdown body ── */}
+          {htmlBody && (
+            <div
+              className="prose-section mb-8"
+              dangerouslySetInnerHTML={{ __html: htmlBody }}
+              style={{
+                fontFamily: "var(--font-body)",
+                lineHeight: "1.75",
+                color: "var(--text-muted)",
+              }}
+            />
+          )}
 
-      {/* ── Tags ── */}
-      {project.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-4 border-t" style={{ borderColor: "rgba(136,144,166,0.15)" }}>
-          {project.tags.map((tag) => (
-            <span
-              key={tag}
-              className="font-mono text-xs"
-              style={{ color: "var(--text-muted)" }}
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      )}
+          {/* ── Tech stack ── */}
+          {project.techStack.length > 0 && (
+            <>
+              <ScaleDivider className="mb-6" />
+              <section className="mb-6">
+                <h2
+                  className="font-sans text-xs font-medium uppercase tracking-[0.24em] mb-3"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  Tech Stack
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {project.techStack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="font-mono text-xs px-2 py-1 border border-text-muted/30"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* ── Links ── */}
+          {project.links && (
+            <>
+              <ScaleDivider className="mb-6" />
+              <section className="mb-6">
+                <h2
+                  className="font-sans text-xs font-medium uppercase tracking-[0.24em] mb-3"
+                  style={{ color: "var(--phosphor-amber)" }}
+                >
+                  Links
+                </h2>
+                <div className="flex flex-wrap gap-4">
+                  {project.links.repo && (
+                    <a
+                      href={project.links.repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-sm"
+                      style={{ color: "var(--phosphor-amber)" }}
+                    >
+                      → Repository
+                    </a>
+                  )}
+                  {project.links.live && (
+                    <a
+                      href={project.links.live}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-sm"
+                      style={{ color: "var(--phosphor-green)" }}
+                    >
+                      → Live
+                    </a>
+                  )}
+                  {project.links.demo && (
+                    <a
+                      href={project.links.demo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-sm"
+                      style={{ color: "var(--phosphor-green)" }}
+                    >
+                      → Demo
+                    </a>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* ── Tags ── */}
+          {project.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-text-muted/20">
+              {project.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="font-mono text-xs"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </Plate>
+      </div>
     </div>
   );
 }

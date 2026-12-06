@@ -172,10 +172,7 @@ export function GalaxyMap() {
   const currentVBStr = viewBoxToString(viewBox);
 
   return (
-    <div
-      className="relative w-full h-full"
-      style={{ backgroundColor: "var(--void-black)" }}
-    >
+    <div className="relative w-full h-full">
       <svg
         ref={svgRef}
         viewBox={currentVBStr}

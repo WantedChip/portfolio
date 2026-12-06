@@ -8,6 +8,7 @@ import { QuasarAnchor } from "@/components/console/quasar-anchor";
 import { Nav } from "@/components/console/nav";
 import { ViewModeToggle } from "@/components/console/view-mode-toggle";
 import { AudioToggle } from "@/components/console/audio-toggle";
+import { NebulaWash } from "@/components/console/nebula-wash";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 // ── Console / Data / Telemetry ────────────────────────────────────────────────
@@ -53,6 +54,9 @@ export default function RootLayout({
            * are rendered here so they persist across all routes.
            */}
           <SiteModeProvider>
+            {/* Global paint-once nebula wash backdrop (skipped on /cosmos and game routes) */}
+            <NebulaWash />
+
             {/* Persistent shell */}
             <QuasarAnchor />
             <Nav />

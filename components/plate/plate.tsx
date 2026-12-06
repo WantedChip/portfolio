@@ -1,10 +1,12 @@
-import { useId } from "react";
+import { useId, type RefObject } from "react";
 
 export interface PlateProps {
   /** Top tracked-caps plate title (e.g., "PROJECTS", "INSTRUMENTS"). */
   title: string;
   /** Semantic heading level for the top title (defaults to "h1"). */
   headingLevel?: "h1" | "h2";
+  /** Optional ref attached directly to the top heading element (e.g. NGC-404 Fx). */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   /** Optional plate number (e.g., "PLATE 04"). */
   plateNumber?: string;
   /** Optional sector or catalog code (e.g., "SOL-SYS"). */
@@ -43,6 +45,7 @@ const CORNER_MARKS = [
 export function Plate({
   title,
   headingLevel = "h1",
+  titleRef,
   plateNumber,
   code,
   scaleBar,
@@ -83,6 +86,7 @@ export function Plate({
 
         <Heading
           id={headingId}
+          ref={titleRef}
           className="plate-title ps-[var(--tracking-title)] text-center text-sm sm:text-base md:text-lg leading-snug text-text-primary"
         >
           {title}
@@ -122,5 +126,18 @@ export function Plate({
         </footer>
       )}
     </Container>
+  );
+}
+
+/**
+ * Reusable --scale-bar motif divider for content sections inside <Plate>.
+ */
+export function ScaleDivider({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`h-1 w-full border border-text-muted/20 ${className}`}
+      style={{ backgroundImage: "var(--scale-bar)" }}
+    />
   );
 }

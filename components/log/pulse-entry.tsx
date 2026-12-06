@@ -124,7 +124,7 @@ export function PulseEntry({
           {update.tags.map((tag) => (
             <span
               key={tag}
-              className="font-mono text-[9px]"
+              className="font-mono text-[11px]"
               style={{ color: "var(--text-muted)" }}
             >
               #{tag}
