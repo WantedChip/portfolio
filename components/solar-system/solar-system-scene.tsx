@@ -124,7 +124,10 @@ export function SolarSystemScene({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const labelSizes = measureLabelSizes(itemRefs.current);
+      const isFloating = window.innerWidth >= 640;
+      const labelSizes = isFloating
+        ? measureLabelSizes(itemRefs.current)
+        : undefined;
       const { placements } = renderObliqueStage(ctx, {
         width,
         height,
@@ -136,6 +139,7 @@ export function SolarSystemScene({
         monoFont: monoFontRef.current,
         labelSizes,
         trajectoryProgress: 1,
+        floatingLabels: isFloating,
       });
 
       positionStageLabels(placements, itemRefs.current);
@@ -181,21 +185,25 @@ export function SolarSystemScene({
 
   return (
     <div
-      ref={containerRef}
-      className={`relative w-full h-full overflow-hidden ${className}`}
+      className={`relative flex w-full flex-col sm:block sm:h-full ${className}`}
       role="region"
       aria-label="Oblique orbital solar system of projects"
     >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="block h-full w-full"
-      />
+      <div
+        ref={containerRef}
+        className="relative h-[300px] w-full overflow-hidden sm:h-full"
+      >
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="block h-full w-full"
+        />
+      </div>
 
       {projects.length > 0 ? (
         <ol
           aria-label="Projects in orbit"
-          className="pointer-events-none absolute inset-0 m-0 list-none p-0"
+          className="m-0 flex list-none flex-col gap-2.5 border-t border-text-muted/20 p-3 sm:pointer-events-none sm:absolute sm:inset-0 sm:block sm:border-t-0 sm:p-0"
         >
           {projects.map((project) => {
             const isHovered = hoveredSlug === project.slug;
@@ -204,7 +212,7 @@ export function SolarSystemScene({
               <li
                 key={project.slug}
                 ref={setItemRef(project.slug)}
-                className="pointer-events-none absolute left-0 top-0 will-change-transform"
+                className="sm:pointer-events-none sm:absolute sm:left-0 sm:top-0 sm:will-change-transform"
               >
                 <Link
                   href={`/projects/${project.slug}`}
@@ -212,7 +220,7 @@ export function SolarSystemScene({
                   onMouseLeave={() => onHoverChange?.(null)}
                   onFocus={() => onHoverChange?.(project.slug)}
                   onBlur={() => onHoverChange?.(null)}
-                  className={`pointer-events-auto inline-flex items-center gap-2 border px-2 py-1 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 ${
+                  className={`pointer-events-auto flex w-full items-center gap-2 border px-2.5 py-2 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 sm:inline-flex sm:w-auto sm:px-2 sm:py-1 ${
                     isHovered
                       ? "border-amber/80 bg-navy/95 text-text-primary"
                       : "border-text-muted/25 bg-navy/85 text-text-primary hover:border-amber/60"

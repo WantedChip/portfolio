@@ -83,6 +83,8 @@ export interface RenderStageOptions {
   labelSizes?: ReadonlyMap<string, LabelBoxEstimate>;
   /** Reveal progress [0, 1] for `supersedes` trajectory lines (1 = fully revealed). */
   trajectoryProgress?: number;
+  /** Whether `<ol>` labels float over the canvas (true on >= sm) or dock below (false on mobile). */
+  floatingLabels?: boolean;
 }
 
 /** Measures `<ol>` label pill dimensions once on mount/resize (never per frame). */
@@ -326,6 +328,14 @@ export function positionStageLabels(
   placements: ReadonlyMap<string, StageLabelPlacement>,
   itemRefs: ReadonlyMap<string, HTMLLIElement>,
 ): void {
+  if (placements.size === 0) {
+    itemRefs.forEach((el) => {
+      if (el.style.transform) {
+        el.style.transform = "";
+      }
+    });
+    return;
+  }
   placements.forEach((p, slug) => {
     const el = itemRefs.get(slug);
     if (!el) return;
@@ -653,6 +663,7 @@ export function renderObliqueStage(
     monoFont = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
     labelSizes,
     trajectoryProgress = 1,
+    floatingLabels = true,
   } = options;
 
   if (width <= 0 || height <= 0) {
@@ -801,9 +812,13 @@ export function renderObliqueStage(
   for (let i = 0; i < farBodies.length; i++) bodies[idx++] = farBodies[i].pos;
   for (let i = 0; i < nearBodies.length; i++) bodies[idx++] = nearBodies[i].pos;
 
-  // 6. Compute nudged label placements & draw crisp leader ticks
-  const placements = computeStageLabelPlacements(bodies, labelSizes, width, height);
-  drawLeaderTicks(ctx, bodies, placements, tokens, hoveredSlug);
+  // 6. Compute nudged label placements & draw crisp leader ticks (desktop floating mode only)
+  const placements = floatingLabels
+    ? computeStageLabelPlacements(bodies, labelSizes, width, height)
+    : new Map<string, StageLabelPlacement>();
+  if (floatingLabels) {
+    drawLeaderTicks(ctx, bodies, placements, tokens, hoveredSlug);
+  }
 
   return { bodies, placements };
 }

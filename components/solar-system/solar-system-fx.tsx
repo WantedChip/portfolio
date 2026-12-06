@@ -193,6 +193,7 @@ export function SolarSystemFx({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const isFloating = window.innerWidth >= 640;
       const { bodies, placements } = renderObliqueStage(ctx, {
         width,
         height,
@@ -203,8 +204,9 @@ export function SolarSystemFx({
         time: elapsedSecRef.current,
         hoveredSlug: hoveredSlugRef.current,
         monoFont: monoFontRef.current,
-        labelSizes: labelSizesRef.current,
+        labelSizes: isFloating ? labelSizesRef.current : undefined,
         trajectoryProgress: trajectoryProgressRef.current.value,
+        floatingLabels: isFloating,
       });
 
       latestBodiesRef.current = bodies;

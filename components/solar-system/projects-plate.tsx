@@ -61,12 +61,12 @@ export function ProjectsPlate({ projects }: ProjectsPlateProps) {
             </>
           }
           className="flex flex-1 flex-col"
-          contentClassName="relative flex-1 min-h-[440px] sm:min-h-[540px]"
+          contentClassName="relative flex flex-1 flex-col sm:block sm:min-h-[540px]"
         >
           <SolarSystem
             projects={projects}
             onHoverProject={setHoveredProject}
-            className="absolute inset-0"
+            className="sm:absolute sm:inset-0"
           />
         </Plate>
       </div>
