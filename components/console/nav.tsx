@@ -28,6 +28,7 @@ import { usePathname } from "next/navigation";
 import { useSound } from "@/lib/audio";
 import { useSiteMode } from "@/components/console/site-mode-context";
 import { ViewModeToggle } from "@/components/console/view-mode-toggle";
+import { AudioToggle } from "@/components/console/audio-toggle";
 import { useGSAP, gsap } from "@/lib/motion";
 import { isGameRoute } from "@/lib/game-routes";
 import { NAV_ROUTES } from "@/lib/site-config";
@@ -366,7 +367,16 @@ export function Nav() {
             >
               Sector View
             </span>
-            <ViewModeToggle variant="nav" tabIndex={open ? 0 : -1} />
+            <ViewModeToggle tabIndex={open ? 0 : -1} />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className="plate-label"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Audio
+            </span>
+            <AudioToggle tabIndex={open ? 0 : -1} />
           </div>
           <p
             className="font-mono text-xs"

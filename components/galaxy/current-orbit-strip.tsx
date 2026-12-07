@@ -87,14 +87,6 @@ export function CurrentOrbitStrip() {
           )}
         </span>
       </div>
-
-      {/* Detail line */}
-      <span
-        className="font-sans text-xs"
-        style={{ color: "var(--text-muted)" }}
-      >
-        {SITE_CONFIG.statusPhase}
-      </span>
     </div>
   );
 }

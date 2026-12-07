@@ -3,105 +3,77 @@
 /**
  * components/console/audio-toggle.tsx
  *
- * Persistent, always-visible audio mute/unmute control.
- * Mounted in the bottom-right corner controls container alongside ViewModeToggle.
- *
+ * Audio ON | OFF switcher mounted exclusively inside the Nav console drawer.
  * Reads and writes `soundEnabled` from SiteModeContext.
  */
 
 import { useSiteMode } from "./site-mode-context";
+import { playCalibrationConfirm } from "@/lib/audio";
 
-export function AudioToggle() {
+interface AudioToggleProps {
+  tabIndex?: number;
+}
+
+export function AudioToggle({ tabIndex = 0 }: AudioToggleProps) {
   const { soundEnabled, setSoundEnabled } = useSiteMode();
 
-  const label = soundEnabled ? "Mute audio" : "Unmute audio";
+  const handleEnable = () => {
+    if (soundEnabled) return;
+    setSoundEnabled(true);
+    playCalibrationConfirm();
+  };
+
+  const handleDisable = () => {
+    if (!soundEnabled) return;
+    setSoundEnabled(false);
+  };
 
   return (
-    <button
-      id="audio-toggle"
-      type="button"
-      onClick={() => setSoundEnabled(!soundEnabled)}
-      aria-label={label}
-      aria-pressed={soundEnabled}
-      title={label}
-      className="flex h-10 w-10 items-center justify-center border bg-navy transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
-      style={
-        {
-          borderColor: soundEnabled
-            ? "color-mix(in srgb, var(--phosphor-amber) 45%, transparent)"
-            : "color-mix(in srgb, var(--text-muted) 30%, transparent)",
-          "--tw-ring-color": "var(--phosphor-amber)",
-          "--tw-ring-offset-color": "var(--void-black)",
-        } as React.CSSProperties
-      }
+    <div
+      id="nav-audio-toggle"
+      role="group"
+      aria-label="Audio toggle"
+      className="inline-flex h-8 items-center border border-text-muted/30 bg-void/60 font-mono text-[11px] tracking-widest uppercase"
     >
-      {soundEnabled ? (
-        /* Sound ON icon */
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 5.5H4.5L8 2V14L4.5 10.5H2V5.5Z"
-            stroke="var(--phosphor-amber)"
-            strokeWidth="1"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M10.5 5.5C11.5 6.2 12 7 12 8C12 9 11.5 9.8 10.5 10.5"
-            stroke="var(--phosphor-amber)"
-            strokeWidth="1"
-            strokeLinecap="round"
-          />
-          <path
-            d="M12.5 3.5C14 4.8 14.8 6.3 14.8 8C14.8 9.7 14 11.2 12.5 12.5"
-            stroke="var(--phosphor-amber)"
-            strokeWidth="1"
-            strokeLinecap="round"
-            opacity="0.5"
-          />
-        </svg>
-      ) : (
-        /* Sound OFF icon */
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 5.5H4.5L8 2V14L4.5 10.5H2V5.5Z"
-            stroke="var(--text-muted)"
-            strokeWidth="1"
-            strokeLinejoin="round"
-          />
-          {/* X strike */}
-          <line
-            x1="10.5"
-            y1="5.5"
-            x2="14.5"
-            y2="10.5"
-            stroke="var(--text-muted)"
-            strokeWidth="1"
-            strokeLinecap="round"
-          />
-          <line
-            x1="14.5"
-            y1="5.5"
-            x2="10.5"
-            y2="10.5"
-            stroke="var(--text-muted)"
-            strokeWidth="1"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-    </button>
+      <button
+        type="button"
+        tabIndex={tabIndex}
+        onClick={handleEnable}
+        aria-pressed={soundEnabled}
+        aria-label="On — Enable audio"
+        className={`h-full px-2.5 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+          soundEnabled
+            ? "bg-amber/15 text-amber"
+            : "text-text-muted hover:text-text-primary"
+        }`}
+        style={
+          {
+            "--tw-ring-color": "var(--phosphor-amber)",
+          } as React.CSSProperties
+        }
+      >
+        On
+      </button>
+      <span aria-hidden="true" className="h-4 w-px bg-text-muted/25" />
+      <button
+        type="button"
+        tabIndex={tabIndex}
+        onClick={handleDisable}
+        aria-pressed={!soundEnabled}
+        aria-label="Off — Mute audio"
+        className={`h-full px-2.5 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset ${
+          !soundEnabled
+            ? "bg-amber/15 text-amber"
+            : "text-text-muted hover:text-text-primary"
+        }`}
+        style={
+          {
+            "--tw-ring-color": "var(--phosphor-amber)",
+          } as React.CSSProperties
+        }
+      >
+        Off
+      </button>
+    </div>
   );
 }

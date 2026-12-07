@@ -21,7 +21,6 @@ export interface SiteConfig {
   readonly operatorFullName: string;
   readonly liveUrl: string;
   readonly statusHeadline: string;
-  readonly statusPhase: string;
 }
 
 export const SITE_CONFIG: SiteConfig = {
@@ -35,7 +34,6 @@ export const SITE_CONFIG: SiteConfig = {
   operatorFullName: "Soham Mishra",
   liveUrl: "https://portfolio-sohamlabs.vercel.app",
   statusHeadline: "Portfolio Cosmos",
-  statusPhase: "Phase 13 — Foundation & Polish",
 } as const;
 
 export const NAV_ROUTES: readonly NavRoute[] = [

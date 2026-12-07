@@ -6,8 +6,7 @@ import { SiteModeProvider } from "@/components/console/site-mode-context";
 import { GsapProvider } from "@/components/console/gsap-provider";
 import { QuasarAnchor } from "@/components/console/quasar-anchor";
 import { Nav } from "@/components/console/nav";
-import { ViewModeToggle } from "@/components/console/view-mode-toggle";
-import { AudioToggle } from "@/components/console/audio-toggle";
+import { CalibrationModal } from "@/components/console/calibration-modal";
 import { NebulaWash } from "@/components/console/nebula-wash";
 import { SITE_CONFIG } from "@/lib/site-config";
 
@@ -32,6 +31,14 @@ export const metadata: Metadata = {
     template: SITE_CONFIG.titleTemplate,
   },
   description: SITE_CONFIG.description,
+  icons: {
+    icon: [
+      { url: "/brand-s.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: [{ url: "/favicon.ico" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
@@ -48,25 +55,21 @@ export default function RootLayout({
         <GsapProvider>
           {/*
            * SiteModeProvider wraps everything — every child can consume
-           * reducedMotion, soundEnabled, and viewMode via useSiteMode().
+           * experienceMode, reducedMotion, soundEnabled, and viewMode via useSiteMode().
            *
-           * Shell elements (QuasarAnchor, Nav, ViewModeToggle, AudioToggle)
+           * Shell elements (QuasarAnchor, Nav, CalibrationModal)
            * are rendered here so they persist across all routes.
            */}
           <SiteModeProvider>
             {/* Global paint-once nebula wash backdrop (skipped on /cosmos and game routes) */}
             <NebulaWash />
 
+            {/* Session experience selection menu */}
+            <CalibrationModal />
+
             {/* Persistent shell */}
             <QuasarAnchor />
             <Nav />
-            <aside
-              aria-label="View and audio controls"
-              className="fixed top-6 right-[4.75rem] z-30 flex h-10 items-center gap-2"
-            >
-              <ViewModeToggle />
-              <AudioToggle />
-            </aside>
 
             {/* Page content */}
             <main className="flex-1">{children}</main>

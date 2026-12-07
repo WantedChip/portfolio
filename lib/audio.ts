@@ -159,6 +159,14 @@ function playSynthesizedSound(type: "blip" | "pulse-tick" | "game-fire" | "game-
 }
 
 /**
+ * Directly resumes Web Audio on a user click gesture and plays the calibration
+ * confirmation chime without waiting for React state propagation.
+ */
+export function playCalibrationConfirm(): void {
+  playSynthesizedSound("calibrate-confirm");
+}
+
+/**
  * useSound hook.
  *
  * Checks SiteModeProvider state.

@@ -48,66 +48,34 @@ export function QuasarAnchor() {
           />
         ))}
 
-        {/* SVG crosshair / quasar mark */}
+        {/* SVG orbital "S" monogram */}
         <svg
           width="22"
           height="22"
-          viewBox="0 0 28 28"
+          viewBox="0 0 64 64"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
-          className="shrink-0 transition-opacity duration-200 group-hover:opacity-80"
+          className="shrink-0 transition-opacity duration-200 group-hover:opacity-85"
         >
-        {/* Outer ring */}
-        <circle
-          cx="14"
-          cy="14"
-          r="12"
-          stroke="var(--phosphor-amber)"
-          strokeWidth="1"
-          strokeDasharray="3 2"
-          opacity="0.6"
-        />
-        {/* Inner dot */}
-        <circle cx="14" cy="14" r="2.5" fill="var(--phosphor-amber)" />
-        {/* Crosshair lines */}
-        <line
-          x1="14"
-          y1="2"
-          x2="14"
-          y2="8"
-          stroke="var(--phosphor-amber)"
-          strokeWidth="1"
-          opacity="0.5"
-        />
-        <line
-          x1="14"
-          y1="20"
-          x2="14"
-          y2="26"
-          stroke="var(--phosphor-amber)"
-          strokeWidth="1"
-          opacity="0.5"
-        />
-        <line
-          x1="2"
-          y1="14"
-          x2="8"
-          y2="14"
-          stroke="var(--phosphor-amber)"
-          strokeWidth="1"
-          opacity="0.5"
-        />
-        <line
-          x1="20"
-          y1="14"
-          x2="26"
-          y2="14"
-          stroke="var(--phosphor-amber)"
-          strokeWidth="1"
-          opacity="0.5"
-        />
-      </svg>
+          <circle
+            cx="32"
+            cy="32"
+            r="26"
+            stroke="var(--phosphor-amber)"
+            strokeWidth="2"
+            strokeDasharray="6 4"
+            opacity="0.55"
+          />
+          <circle cx="50" cy="14" r="3" fill="var(--star-core)" />
+          <path
+            d="M41.5 20.5H26.5C21.8 20.5 19.5 23 19.5 26.5C19.5 29.8 22 31.6 26.8 32H37.2C42 32.4 44.5 34.4 44.5 38C44.5 41.4 41.8 43.5 37.2 43.5H20.5"
+            stroke="var(--phosphor-amber)"
+            strokeWidth="6.5"
+            strokeLinecap="square"
+            strokeLinejoin="round"
+          />
+        </svg>
 
         {/* Name / wordmark — tracked Inter caps (Phase 14 D4) */}
         <span

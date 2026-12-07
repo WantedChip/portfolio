@@ -9,6 +9,7 @@
 import type { Metadata } from "next";
 import { ScrollReveal } from "@/components/console/scroll-reveal";
 import { Plate, ScaleDivider } from "@/components/plate/plate";
+import { ResumeViewer } from "@/components/resume/resume-viewer";
 import { RESUME_DATA } from "@/lib/resume";
 
 export const metadata: Metadata = {
@@ -73,26 +74,12 @@ export default function ResumePage() {
           <div className="space-y-8">
             {/* PDF Document Preview */}
             <ScrollReveal>
-              <section className="p-4 border border-amber/20 bg-navy/40">
-                <div className="flex items-center justify-between mb-3 font-mono text-xs">
-                  <span className="text-amber">
-                    [DOCUMENT_VIEWER] // PUBLIC_RESUME.PDF
-                  </span>
-                  <a
-                    href={RESUME_DATA.pdfPath}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-green hover:underline"
-                  >
-                    OPEN_FULLSCREEN ↗
-                  </a>
-                </div>
-                <iframe
-                  src={RESUME_DATA.pdfPath}
-                  title="Resume Document"
-                  className="w-full h-[550px] border border-text-muted/20 bg-void"
-                />
-              </section>
+              <ResumeViewer
+                previewPath={RESUME_DATA.previewPath}
+                pdfPath={RESUME_DATA.pdfPath}
+                pdfDownloadName={RESUME_DATA.pdfDownloadName}
+                fullName={RESUME_DATA.fullName}
+              />
             </ScrollReveal>
 
             <ScaleDivider />

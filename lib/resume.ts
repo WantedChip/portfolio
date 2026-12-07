@@ -40,6 +40,7 @@ export interface ResumeData {
   readonly phone: string;
   readonly summary: string;
   readonly pdfPath: string;
+  readonly previewPath: string;
   readonly pdfDownloadName: string;
   readonly experience: readonly ResumeExperience[];
   readonly education: readonly ResumeEducation[];
@@ -58,6 +59,7 @@ export const RESUME_DATA: ResumeData = {
   summary:
     "BE (EXTC) student and systems engineer with hands-on experience building production dashboards and serverless pipelines, plus personal work in full-stack AI, local-first web apps, and embedded systems. Comfortable across the stack – from REST APIs and cloud integrations (AWS) to hardware datapaths and React/Next.js frontends. Expanding into DevOps and CI/CD.",
   pdfPath: "/resume.pdf",
+  previewPath: "/resume-preview.png",
   pdfDownloadName: "Soham_Mishra_Resume.pdf",
   experience: [
     {
