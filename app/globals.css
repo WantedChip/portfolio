@@ -39,10 +39,8 @@
   --tracking-title: 0.42em;
   --tracking-label: 0.08em;
 
-  /* Font variables — populated by next/font in layout.tsx (Fraunces scoped to /about) */
+  /* Font variables — --font-mono and --font-body are injected on <html>/<body> by next/font */
   --font-display: var(--font-body), system-ui, sans-serif;
-  --font-mono:    '';   /* JetBrains Mono — console/data/telemetry */
-  --font-body:    '';   /* Inter — body copy & plate titles */
 }
 
 /* =========================================================

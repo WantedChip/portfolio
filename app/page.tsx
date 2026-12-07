@@ -45,8 +45,8 @@ export default function HomePage() {
             <CurrentOrbitStrip />
           </div>
 
-          {/* Bottom-right — 3D Deep Field portal cue above reserved corner toggles */}
-          <div className="flex flex-col items-end gap-3">
+          {/* Bottom-right — 3D Deep Field portal cue */}
+          <div className="flex flex-col items-end">
             <Link
               href="/cosmos"
               className="pointer-events-auto group relative inline-flex items-center gap-3 border border-text-muted/30 bg-void/85 px-4 py-2.5 transition-colors duration-150 hover:border-amber/65 hover:bg-navy/70 focus:outline-none focus-visible:ring-2"
@@ -77,9 +77,6 @@ export default function HomePage() {
               </span>
               <span className="plate-label text-amber">[3D]</span>
             </Link>
-
-            {/* Reserved for ViewModeToggle + AudioToggle (rendered in layout) */}
-            <div className="w-32 h-9" aria-hidden="true" />
           </div>
         </div>
       </div>

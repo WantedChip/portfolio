@@ -56,7 +56,7 @@ export function ViewModeToggle({
       aria-label="View mode"
       className={
         variant === "corner"
-          ? "inline-flex h-9 items-center border border-text-muted/30 bg-navy font-mono text-[11px] tracking-widest uppercase"
+          ? "inline-flex h-10 items-center border border-text-muted/30 bg-navy font-mono text-[11px] tracking-widest uppercase"
           : "inline-flex h-8 items-center border border-text-muted/30 bg-void/60 font-mono text-[11px] tracking-widest uppercase"
       }
     >

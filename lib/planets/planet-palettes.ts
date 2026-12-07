@@ -17,7 +17,10 @@ export type PlanetPaletteName =
   | "ice"
   | "rust"
   | "slate"
-  | "ember";
+  | "ember"
+  | "sand"
+  | "teal"
+  | "deep-indigo";
 
 export interface PaletteColor {
   readonly hex: string;
@@ -113,6 +116,36 @@ export const PLANET_PALETTES: Record<PlanetPaletteName, PlanetPalette> = {
     ],
     atmosphereIndex: 2,
   },
+  sand: {
+    name: "sand",
+    colors: [
+      swatch("#E4C998"),
+      swatch("#B89662"),
+      swatch("#F4E4C4"),
+      swatch("#6E5636"),
+    ],
+    atmosphereIndex: 2,
+  },
+  teal: {
+    name: "teal",
+    colors: [
+      swatch("#3A9B9E"),
+      swatch("#1F5E68"),
+      swatch("#8FD4CE"),
+      swatch("#133A42"),
+    ],
+    atmosphereIndex: 2,
+  },
+  "deep-indigo": {
+    name: "deep-indigo",
+    colors: [
+      swatch("#5C74B8"),
+      swatch("#31447E"),
+      swatch("#9EB2E0"),
+      swatch("#1A244A"),
+    ],
+    atmosphereIndex: 2,
+  },
 };
 
 export const PLANET_PALETTE_NAMES: readonly PlanetPaletteName[] = [
@@ -122,6 +155,9 @@ export const PLANET_PALETTE_NAMES: readonly PlanetPaletteName[] = [
   "rust",
   "slate",
   "ember",
+  "sand",
+  "teal",
+  "deep-indigo",
 ];
 
 /**
@@ -141,10 +177,10 @@ export function getPlanetPalette(
 }
 
 const KIND_PALETTE_POOL: Record<PlanetKind, readonly PlanetPaletteName[]> = {
-  gas: ["ochre", "teal-gold", "ember", "rust", "slate"],
-  ringed: ["ochre", "teal-gold", "ice", "slate", "ember"],
-  rocky: ["rust", "slate", "ochre", "ember", "teal-gold"],
-  ice: ["ice", "slate", "teal-gold"],
+  gas: ["ochre", "teal-gold", "ember", "rust", "slate", "sand", "teal", "deep-indigo"],
+  ringed: ["ochre", "teal-gold", "ice", "slate", "ember", "sand", "teal", "deep-indigo"],
+  rocky: ["rust", "slate", "ochre", "ember", "teal-gold", "sand", "deep-indigo"],
+  ice: ["ice", "slate", "teal-gold", "teal", "deep-indigo"],
 };
 
 /**

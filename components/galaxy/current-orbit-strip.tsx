@@ -68,14 +68,14 @@ export function CurrentOrbitStrip() {
         />
 
         <span
-          className="font-mono text-sm"
+          className="font-sans text-sm"
           style={{ color: "var(--text-primary)" }}
         >
           {SITE_CONFIG.statusHeadline}
           {/* Blinking cursor when motion is permitted */}
           {!reducedMotion && (
             <span
-              className="ml-1 inline-block"
+              className="ml-1 inline-block font-mono"
               style={{
                 color: "var(--phosphor-amber)",
                 animation: "cursor-blink 1.1s step-end infinite",
@@ -90,7 +90,7 @@ export function CurrentOrbitStrip() {
 
       {/* Detail line */}
       <span
-        className="font-mono text-xs"
+        className="font-sans text-xs"
         style={{ color: "var(--text-muted)" }}
       >
         {SITE_CONFIG.statusPhase}

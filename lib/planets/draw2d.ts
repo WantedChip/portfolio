@@ -204,12 +204,13 @@ function drawPlanetBodyAlbedo(
   ctx.fillStyle = baseGrad;
   ctx.fillRect(-radius - 2, -radius - 2, radius * 2 + 4, radius * 2 + 4);
 
-  // Banded atmospheric / geological stripes
+  // Banded atmospheric / geological stripes (+20% contrast boost)
   for (let i = 0; i < spec.bands.length; i++) {
     const band = spec.bands[i];
     const bandColor = colors[band.colorIndex] ?? colors[0];
     traceTurbulentBandPath(ctx, spec, radius, band.center, band.thickness, i);
-    ctx.fillStyle = withAlpha(bandColor.hex, band.opacity);
+    const boostedOpacity = Math.min(0.98, band.opacity * 1.2);
+    ctx.fillStyle = withAlpha(bandColor.hex, boostedOpacity);
     ctx.fill();
   }
 

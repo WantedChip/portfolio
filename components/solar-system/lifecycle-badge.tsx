@@ -55,16 +55,34 @@ const STAGE_CONFIG: Record<
 export function LifecycleBadge({ stage, compact = false }: LifecycleBadgeProps) {
   const cfg = STAGE_CONFIG[stage];
 
+  let dotStyle: React.CSSProperties;
+  if (stage === "nebula") {
+    dotStyle = {
+      border: `1.5px solid ${cfg.dotColor}`,
+      backgroundColor: "transparent",
+    };
+  } else if (stage === "forming") {
+    dotStyle = {
+      border: `1.5px solid ${cfg.dotColor}`,
+      backgroundImage: `linear-gradient(90deg, ${cfg.dotColor} 50%, transparent 50%)`,
+    };
+  } else {
+    dotStyle = {
+      backgroundColor: cfg.dotColor,
+      opacity: stage === "in-drift" ? 0.65 : 1,
+    };
+  }
+
   return (
     <span
       className="inline-flex items-center gap-1.5"
       title={cfg.description}
       aria-label={`Lifecycle: ${cfg.label} — ${cfg.description}`}
     >
-      {/* Status dot */}
+      {/* Stage-specific status indicator */}
       <span
-        className="h-1.5 w-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: cfg.dotColor }}
+        className="h-2 w-2 rounded-full shrink-0 box-border"
+        style={dotStyle}
         aria-hidden="true"
       />
 

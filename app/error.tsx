@@ -30,7 +30,7 @@ export default function GlobalSegmentError({ error, reset }: ErrorBoundaryProps)
           )}
         </div>
 
-        <h1 className="font-display text-2xl sm:text-3xl leading-tight text-text-primary">
+        <h1 className="plate-title text-xl sm:text-2xl leading-tight text-text-primary">
           Telemetry Stream Interrupted
         </h1>
 

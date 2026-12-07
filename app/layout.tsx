@@ -44,7 +44,7 @@ export default function RootLayout({
       lang="en"
       className={`${jetbrainsMono.variable} ${inter.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className={`${jetbrainsMono.variable} ${inter.variable} font-sans min-h-full flex flex-col`}>
         <GsapProvider>
           {/*
            * SiteModeProvider wraps everything — every child can consume
@@ -62,7 +62,7 @@ export default function RootLayout({
             <Nav />
             <aside
               aria-label="View and audio controls"
-              className="fixed bottom-6 right-6 z-40 flex items-center gap-2"
+              className="fixed top-6 right-[4.75rem] z-30 flex h-10 items-center gap-2"
             >
               <ViewModeToggle />
               <AudioToggle />

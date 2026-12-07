@@ -325,40 +325,6 @@ export function GalaxyMap() {
           </text>
         </g>
 
-        {/* ── Coordinate labels (atlas aesthetic) ── */}
-        <g aria-hidden="true" opacity="0.2">
-          <text
-            x={8}
-            y={14}
-            fontFamily="var(--font-mono)"
-            fontSize="7"
-            fill="var(--text-muted)"
-            letterSpacing="1"
-          >
-            00°N 00°E
-          </text>
-          <text
-            x={VB_W - 8}
-            y={14}
-            fontFamily="var(--font-mono)"
-            fontSize="7"
-            fill="var(--text-muted)"
-            letterSpacing="1"
-            textAnchor="end"
-          >
-            SECTOR VII
-          </text>
-          <text
-            x={8}
-            y={VB_H - 8}
-            fontFamily="var(--font-mono)"
-            fontSize="7"
-            fill="var(--text-muted)"
-            letterSpacing="1"
-          >
-            OBSERVATION LOG
-          </text>
-        </g>
       </svg>
 
       {/* ── Screen-reader accessible navigation links ── */}

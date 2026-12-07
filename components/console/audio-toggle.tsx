@@ -24,7 +24,7 @@ export function AudioToggle() {
       aria-label={label}
       aria-pressed={soundEnabled}
       title={label}
-      className="flex h-9 w-9 items-center justify-center border bg-navy transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
+      className="flex h-10 w-10 items-center justify-center border bg-navy transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 hover:border-amber"
       style={
         {
           borderColor: soundEnabled

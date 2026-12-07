@@ -28,6 +28,11 @@ import { SITE_CONFIG } from "@/lib/site-config";
 const DEFAULT_LAYOUT_MAX_RADIUS = 340;
 const HOVER_RETICLE_MULTIPLIER = 1.32;
 const BEZIER_ARC_STEPS = 16;
+const MAX_LEADER_TICK_PX = 14;
+const TRAJECTORY_OFFSET_FACTORS = [0.25, 0.37, 0.5, 0.64] as const;
+const TRAJECTORY_FLIP_FACTORS = [-0.25, -0.37] as const;
+const SUPERSEDED_LABEL_W = 98;
+const SUPERSEDED_LABEL_H = 16;
 
 export interface StageProjectLayout {
   project: Project;
@@ -190,9 +195,6 @@ function resolveVerticalPlacement(
     if (nextY > maxY) break;
     downY = nextY;
   }
-  if (downClean) {
-    return { ly: downY, clean: true };
-  }
 
   // 2. Try stepping upward cleanly
   let upY = startLy;
@@ -213,6 +215,15 @@ function resolveVerticalPlacement(
     if (nextY < minY) break;
     upY = nextY;
   }
+
+  if (downClean && upClean) {
+    return Math.abs(upY - startLy) < Math.abs(downY - startLy)
+      ? { ly: upY, clean: true }
+      : { ly: downY, clean: true };
+  }
+  if (downClean) {
+    return { ly: downY, clean: true };
+  }
   if (upClean) {
     return { ly: upY, clean: true };
   }
@@ -220,9 +231,122 @@ function resolveVerticalPlacement(
   return { ly: startLy, clean: false };
 }
 
+interface TrajectoryCurveSpec {
+  pair: TrajectoryPair;
+  ctrlX: number;
+  ctrlY: number;
+  curveLength: number;
+  arcMidX: number;
+  arcMidY: number;
+  angle: number;
+  outwardSign: number;
+  samples: Array<{ x: number; y: number }>;
+  labelBox: { lx: number; ly: number; width: number; height: number } | null;
+}
+
+function buildCurveCandidate(
+  pair: TrajectoryPair,
+  sunX: number,
+  sunY: number,
+  factor: number,
+): TrajectoryCurveSpec {
+  const px = pair.predPos.x;
+  const py = pair.predPos.y;
+  const sx = pair.succPos.x;
+  const sy = pair.succPos.y;
+
+  const dx = sx - px;
+  const dy = sy - py;
+  const chordDist = Math.hypot(dx, dy) || 1;
+  const midX = (px + sx) * 0.5;
+  const midY = (py + sy) * 0.5;
+
+  // Unit perpendicular to the chord, oriented away from the central sun
+  let perpX = -dy / chordDist;
+  let perpY = dx / chordDist;
+  const awayDot = (midX - sunX) * perpX + (midY - sunY) * perpY;
+  if (awayDot < 0) {
+    perpX = -perpX;
+    perpY = -perpY;
+  }
+
+  const offset = chordDist * factor;
+  const ctrlX = midX + perpX * offset;
+  const ctrlY = midY + perpY * offset;
+
+  let curveLength = 0;
+  let prevX = px;
+  let prevY = py;
+  const samples: Array<{ x: number; y: number }> = [];
+
+  for (let s = 1; s <= BEZIER_ARC_STEPS; s++) {
+    const t = s / BEZIER_ARC_STEPS;
+    const omt = 1 - t;
+    const qx = omt * omt * px + 2 * omt * t * ctrlX + t * t * sx;
+    const qy = omt * omt * py + 2 * omt * t * ctrlY + t * t * sy;
+    curveLength += Math.hypot(qx - prevX, qy - prevY);
+    prevX = qx;
+    prevY = qy;
+    if (s >= 2 && s <= BEZIER_ARC_STEPS - 1) {
+      samples.push({ x: qx, y: qy });
+    }
+  }
+
+  const arcMidX = 0.25 * px + 0.5 * ctrlX + 0.25 * sx;
+  const arcMidY = 0.25 * py + 0.5 * ctrlY + 0.25 * sy;
+
+  let angle = Math.atan2(dy, dx);
+  if (angle > Math.PI / 2) angle -= Math.PI;
+  if (angle < -Math.PI / 2) angle += Math.PI;
+
+  const dirSign = factor >= 0 ? 1 : -1;
+  const outwardDot = -Math.sin(angle) * (perpX * dirSign) + Math.cos(angle) * (perpY * dirSign);
+  const outwardSign = outwardDot >= 0 ? 1 : -1;
+
+  return {
+    pair,
+    ctrlX,
+    ctrlY,
+    curveLength,
+    arcMidX,
+    arcMidY,
+    angle,
+    outwardSign,
+    samples,
+    labelBox: null,
+  };
+}
+
+function countCurveLabelCrossings(
+  samples: ReadonlyArray<{ x: number; y: number }>,
+  labelRects: ReadonlyArray<PlacedRect>,
+): number {
+  let hits = 0;
+  for (let r = 0; r < labelRects.length; r++) {
+    const rect = labelRects[r];
+    for (let s = 0; s < samples.length; s++) {
+      const pt = samples[s];
+      if (
+        pt.x >= rect.left - 3 &&
+        pt.x <= rect.right + 3 &&
+        pt.y >= rect.top - 3 &&
+        pt.y <= rect.bottom + 3
+      ) {
+        hits++;
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
 /**
- * Computes collision-free label positions and canvas leader anchor coordinates
- * for all projected bodies.
+ * Computes collision-free label positions for project bodies AND `SUPERSEDED BY`
+ * trajectory readouts in one unified greedy collision pass against other labels,
+ * trajectory paths, the central sun, and other planet bodies.
+ *
+ * Anchors each project label right of its body on the right half of the stage,
+ * and left of its body on the left half.
  */
 export function computeStageLabelPlacements(
   bodies: ReadonlyArray<StageBodyPosition>,
@@ -230,63 +354,89 @@ export function computeStageLabelPlacements(
   width: number,
   height: number,
   sunPos?: { x: number; y: number },
+  trajectories?: TrajectoryCurveSpec[],
 ): Map<string, StageLabelPlacement> {
   const placements = new Map<string, StageLabelPlacement>();
   if (width <= 0 || height <= 0 || bodies.length === 0) return placements;
 
-  const sorted = [...bodies].sort((a, b) => a.y - b.y);
-  const placed: PlacedRect[] = [];
-  if (sunPos) {
-    placed.push({
-      left: sunPos.x - 36,
-      right: sunPos.x + 36,
-      top: sunPos.y - 24,
-      bottom: sunPos.y + 30,
-    });
-  }
+  const sunX = sunPos?.x ?? width * 0.5;
+  const sunY = sunPos?.y ?? height * 0.52;
   const margin = 10;
   const pad = 5;
 
-  for (let i = 0; i < sorted.length; i++) {
-    const body = sorted[i];
-    const est = labelSizes?.get(body.slug);
-    const boxW = est?.width ?? 156;
-    const boxH = est?.height ?? 34;
-    const visualExtent = body.outerExtent ?? body.radius;
-    const clearance = visualExtent * 1.15 + 10;
+  // Base static obstacles: central Sun (+ SOHAM text) and every body disc/ring
+  const baseObstacles: PlacedRect[] = [
+    {
+      left: sunX - 38,
+      right: sunX + 38,
+      top: sunY - 26,
+      bottom: sunY + 34,
+    },
+  ];
+  for (let i = 0; i < bodies.length; i++) {
+    const b = bodies[i];
+    const ext = (b.outerExtent ?? b.radius) + 4;
+    baseObstacles.push({
+      left: b.x - ext,
+      right: b.x + ext,
+      top: b.y - ext,
+      bottom: b.y + ext,
+    });
+  }
 
-    const rightX = body.x + clearance;
-    const leftX = body.x - clearance - boxW;
-    const preferRight = rightX + boxW <= width - margin;
+  const runPass = (activeCurves: TrajectoryCurveSpec[]) => {
+    const nextPlacements = new Map<string, StageLabelPlacement>();
+    const placed: PlacedRect[] = [...baseObstacles];
+    const projectLabelRects: PlacedRect[] = [];
 
-    const primaryLx = Math.max(
-      margin,
-      Math.min(width - boxW - margin, preferRight ? rightX : leftX),
-    );
-    const alternateLx = Math.max(
-      margin,
-      Math.min(width - boxW - margin, preferRight ? leftX : rightX),
-    );
+    // Include interior curve samples as path obstacles so labels steer clear of trajectories
+    for (let c = 0; c < activeCurves.length; c++) {
+      const samples = activeCurves[c].samples;
+      for (let s = 0; s < samples.length; s++) {
+        const pt = samples[s];
+        placed.push({
+          left: pt.x - 4,
+          right: pt.x + 4,
+          top: pt.y - 4,
+          bottom: pt.y + 4,
+        });
+      }
+    }
 
-    const minY = margin;
-    const maxY = Math.max(margin, height - boxH - margin);
-    const startLy = Math.max(minY, Math.min(maxY, body.y - boxH * 0.5));
+    const sorted = [...bodies].sort((a, b) => a.y - b.y);
+    for (let i = 0; i < sorted.length; i++) {
+      const body = sorted[i];
+      const est = labelSizes?.get(body.slug);
+      const boxW = est?.width ?? 156;
+      const boxH = est?.height ?? 34;
+      const visualExtent = body.outerExtent ?? body.radius;
+      const gap = 9; // keeps un-nudged leader tick <= 14px
 
-    let chosenLx = primaryLx;
-    let resolved = resolveVerticalPlacement(
-      primaryLx,
-      startLy,
-      boxW,
-      boxH,
-      placed,
-      minY,
-      maxY,
-      pad,
-    );
+      const rightX = body.x + visualExtent + gap;
+      const leftX = body.x - visualExtent - gap - boxW;
 
-    if (!resolved.clean && Math.abs(alternateLx - primaryLx) > 4) {
-      const altResolved = resolveVerticalPlacement(
-        alternateLx,
+      // Anchor right of body on right half of stage, left on left half
+      const preferRight =
+        body.x >= sunX
+          ? rightX + boxW <= width - margin
+          : leftX < margin;
+
+      const primaryLx = Math.max(
+        margin,
+        Math.min(width - boxW - margin, preferRight ? rightX : leftX),
+      );
+      const alternateLx = Math.max(
+        margin,
+        Math.min(width - boxW - margin, preferRight ? leftX : rightX),
+      );
+
+      const minY = margin;
+      const maxY = Math.max(margin, height - boxH - margin);
+      const startLy = Math.max(minY, Math.min(maxY, body.y - boxH * 0.5));
+
+      let chosenLx = primaryLx;
+      let resolved = resolveVerticalPlacement(
+        primaryLx,
         startLy,
         boxW,
         boxH,
@@ -295,42 +445,148 @@ export function computeStageLabelPlacements(
         maxY,
         pad,
       );
-      if (altResolved.clean) {
-        chosenLx = alternateLx;
-        resolved = altResolved;
+
+      const primaryDisp = Math.abs(resolved.ly - startLy);
+      if ((!resolved.clean || primaryDisp > 18) && Math.abs(alternateLx - primaryLx) > 4) {
+        const altResolved = resolveVerticalPlacement(
+          alternateLx,
+          startLy,
+          boxW,
+          boxH,
+          placed,
+          minY,
+          maxY,
+          pad,
+        );
+        const altDisp = Math.abs(altResolved.ly - startLy);
+        if (
+          altResolved.clean &&
+          (!resolved.clean || altDisp + 8 < primaryDisp)
+        ) {
+          chosenLx = alternateLx;
+          resolved = altResolved;
+        }
       }
+
+      const ly = resolved.ly;
+      const labelRect: PlacedRect = {
+        left: chosenLx,
+        right: chosenLx + boxW,
+        top: ly,
+        bottom: ly + boxH,
+      };
+      placed.push(labelRect);
+      projectLabelRects.push(labelRect);
+
+      const anchorY = ly + boxH * 0.5;
+      let anchorX: number;
+      if (body.x <= chosenLx) {
+        anchorX = chosenLx - 3;
+      } else if (body.x >= chosenLx + boxW) {
+        anchorX = chosenLx + boxW + 3;
+      } else {
+        anchorX = chosenLx + boxW * 0.5;
+      }
+
+      nextPlacements.set(body.slug, {
+        slug: body.slug,
+        lx: chosenLx,
+        ly,
+        boxW,
+        boxH,
+        anchorX,
+        anchorY,
+      });
     }
 
-    const ly = resolved.ly;
-    placed.push({
-      left: chosenLx,
-      right: chosenLx + boxW,
-      top: ly,
-      bottom: ly + boxH,
-    });
+    // Place each "SUPERSEDED BY" label in the exact same collision pass
+    for (let c = 0; c < activeCurves.length; c++) {
+      const curve = activeCurves[c];
+      const targetCenterX = curve.arcMidX;
+      const targetCenterY = curve.arcMidY + curve.outwardSign * 10;
+      const lx = Math.max(
+        margin,
+        Math.min(width - SUPERSEDED_LABEL_W - margin, targetCenterX - SUPERSEDED_LABEL_W * 0.5),
+      );
+      const startLy = Math.max(
+        margin,
+        Math.min(height - SUPERSEDED_LABEL_H - margin, targetCenterY - SUPERSEDED_LABEL_H * 0.5),
+      );
 
-    const anchorY = ly + boxH * 0.5;
-    let anchorX: number;
-    if (body.x <= chosenLx) {
-      anchorX = chosenLx - 4;
-    } else if (body.x >= chosenLx + boxW) {
-      anchorX = chosenLx + boxW + 4;
-    } else {
-      anchorX = chosenLx + boxW * 0.5;
+      const resolved = resolveVerticalPlacement(
+        lx,
+        startLy,
+        SUPERSEDED_LABEL_W,
+        SUPERSEDED_LABEL_H,
+        placed,
+        margin,
+        Math.max(margin, height - SUPERSEDED_LABEL_H - margin),
+        4,
+      );
+
+      const box = {
+        lx,
+        ly: resolved.ly,
+        width: SUPERSEDED_LABEL_W,
+        height: SUPERSEDED_LABEL_H,
+      };
+      curve.labelBox = box;
+      placed.push({
+        left: box.lx,
+        right: box.lx + box.width,
+        top: box.ly,
+        bottom: box.ly + box.height,
+      });
     }
 
-    placements.set(body.slug, {
-      slug: body.slug,
-      lx: chosenLx,
-      ly,
-      boxW,
-      boxH,
-      anchorX,
-      anchorY,
-    });
+    return { nextPlacements, projectLabelRects };
+  };
+
+  if (!trajectories || trajectories.length === 0) {
+    return runPass([]).nextPlacements;
   }
 
-  return placements;
+  // Initial pass with 0.25x perpendicular curves, then retry offset up to 3x and flip sides if crossed
+  const initialPass = runPass(trajectories);
+  let nextPlacements = initialPass.nextPlacements;
+  const { projectLabelRects } = initialPass;
+  let curvesAdjusted = false;
+
+  for (let i = 0; i < trajectories.length; i++) {
+    const current = trajectories[i];
+    if (countCurveLabelCrossings(current.samples, projectLabelRects) === 0) {
+      continue;
+    }
+
+    const candidates = [
+      ...TRAJECTORY_OFFSET_FACTORS.slice(1), // 3 offset retries: 0.37, 0.50, 0.64
+      ...TRAJECTORY_FLIP_FACTORS,           // flip sides: -0.25, -0.37
+    ];
+
+    let bestCurve = current;
+    let bestCrossings = countCurveLabelCrossings(current.samples, projectLabelRects);
+
+    for (let k = 0; k < candidates.length; k++) {
+      const candidate = buildCurveCandidate(current.pair, sunX, sunY, candidates[k]);
+      const crossings = countCurveLabelCrossings(candidate.samples, projectLabelRects);
+      if (crossings < bestCrossings) {
+        bestCrossings = crossings;
+        bestCurve = candidate;
+      }
+      if (crossings === 0) break;
+    }
+
+    if (bestCurve !== current) {
+      trajectories[i] = bestCurve;
+      curvesAdjusted = true;
+    }
+  }
+
+  if (curvesAdjusted) {
+    nextPlacements = runPass(trajectories).nextPlacements;
+  }
+
+  return nextPlacements;
 }
 
 /**
@@ -483,63 +739,24 @@ function resolveTrajectoryPairs(
 
 function drawSupersedesTrajectories(
   ctx: CanvasRenderingContext2D,
-  pairs: ReadonlyArray<TrajectoryPair>,
-  sunX: number,
-  sunY: number,
+  curves: ReadonlyArray<TrajectoryCurveSpec>,
   tokens: PlanetTokens,
   hoveredSlug: string | null,
   monoFont: string,
   trajectoryProgress: number,
 ): void {
   const progress = Math.max(0, Math.min(1, trajectoryProgress));
-  if (pairs.length === 0 || progress <= 0.001) return;
+  if (curves.length === 0 || progress <= 0.001) return;
 
-  for (let i = 0; i < pairs.length; i++) {
-    const { predecessor, successor, predPos, succPos } = pairs[i];
+  for (let i = 0; i < curves.length; i++) {
+    const curve = curves[i];
+    const { predecessor, successor, predPos, succPos } = curve.pair;
     const px = predPos.x;
     const py = predPos.y;
     const sx = succPos.x;
     const sy = succPos.y;
 
-    const chordDist = Math.hypot(sx - px, sy - py);
-    if (chordDist < 4) continue;
-
-    const midX = (px + sx) * 0.5;
-    const midY = (py + sy) * 0.5;
-
-    const awayX = midX - sunX;
-    const awayY = midY - sunY;
-    const awayLen = Math.hypot(awayX, awayY);
-
-    let nx: number;
-    let ny: number;
-    if (awayLen > 1e-3) {
-      nx = awayX / awayLen;
-      ny = awayY / awayLen;
-    } else {
-      nx = -(sy - py) / chordDist;
-      ny = (sx - px) / chordDist;
-    }
-
-    // Arc outward away from the sun proportional to chord distance
-    const sunClearanceBoost = awayLen < 56 ? 56 - awayLen : 0;
-    const arcLift = Math.max(32, Math.min(150, chordDist * 0.36)) + sunClearanceBoost;
-    const ctrlX = midX + nx * arcLift;
-    const ctrlY = midY + ny * arcLift;
-
-    // Approximate quadratic Bézier arc length for smooth setLineDash reveal
-    let curveLength = 0;
-    let prevX = px;
-    let prevY = py;
-    for (let s = 1; s <= BEZIER_ARC_STEPS; s++) {
-      const t = s / BEZIER_ARC_STEPS;
-      const omt = 1 - t;
-      const qx = omt * omt * px + 2 * omt * t * ctrlX + t * t * sx;
-      const qy = omt * omt * py + 2 * omt * t * ctrlY + t * t * sy;
-      curveLength += Math.hypot(qx - prevX, qy - prevY);
-      prevX = qx;
-      prevY = qy;
-    }
+    if (Math.hypot(sx - px, sy - py) < 4) continue;
 
     const isPairHovered =
       hoveredSlug === predecessor.project.slug ||
@@ -553,7 +770,7 @@ function drawSupersedesTrajectories(
     ctx.lineWidth = isPairHovered ? 1.45 : 1.05;
 
     if (progress < 0.999) {
-      const dashLen = Math.max(1, curveLength);
+      const dashLen = Math.max(1, curve.curveLength);
       ctx.setLineDash([dashLen, dashLen]);
       ctx.lineDashOffset = dashLen * (1 - progress);
     } else {
@@ -562,37 +779,33 @@ function drawSupersedesTrajectories(
 
     ctx.beginPath();
     ctx.moveTo(px, py);
-    ctx.quadraticCurveTo(ctrlX, ctrlY, sx, sy);
+    ctx.quadraticCurveTo(curve.ctrlX, curve.ctrlY, sx, sy);
     ctx.stroke();
 
     // Always reset line dash after drawing
     ctx.setLineDash([]);
 
-    // Tiny JetBrains Mono "SUPERSEDED BY" label along the curve midpoint
+    // JetBrains Mono "SUPERSEDED BY" placed via the unified collision pass
     const labelReveal =
       progress >= 0.999 ? 1 : Math.max(0, Math.min(1, (progress - 0.35) / 0.5));
     if (labelReveal > 0.02) {
-      const arcMidX = 0.25 * px + 0.5 * ctrlX + 0.25 * sx;
-      const arcMidY = 0.25 * py + 0.5 * ctrlY + 0.25 * sy;
-
-      let angle = Math.atan2(sy - py, sx - px);
-      if (angle > Math.PI / 2) angle -= Math.PI;
-      if (angle < -Math.PI / 2) angle += Math.PI;
-
-      // Choose the local y sign that pushes the label toward the outside of the arc
-      const outwardDot = -Math.sin(angle) * nx + Math.cos(angle) * ny;
-      const offsetY = outwardDot >= 0 ? 9 : -9;
-
-      ctx.translate(arcMidX, arcMidY);
-      ctx.rotate(angle);
       ctx.font = `500 11px ${monoFont}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = withAlpha(
         tokens.trajectory,
-        (isPairHovered ? 0.96 : 0.85) * labelReveal,
+        (isPairHovered ? 0.96 : 0.88) * labelReveal,
       );
-      ctx.fillText("SUPERSEDED BY", 0, offsetY);
+
+      if (curve.labelBox) {
+        const cx = curve.labelBox.lx + curve.labelBox.width * 0.5;
+        const cy = curve.labelBox.ly + curve.labelBox.height * 0.5;
+        ctx.fillText("SUPERSEDED BY", cx, cy);
+      } else {
+        ctx.translate(curve.arcMidX, curve.arcMidY);
+        ctx.rotate(curve.angle);
+        ctx.fillText("SUPERSEDED BY", 0, curve.outwardSign * 9);
+      }
     }
 
     ctx.restore();
@@ -616,33 +829,39 @@ function drawLeaderTicks(
     const p = placements.get(body.slug);
     if (!p) continue;
 
-    const dx = p.anchorX - body.x;
-    const dy = p.anchorY - body.y;
+    const dx = body.x - p.anchorX;
+    const dy = body.y - p.anchorY;
     const dist = Math.hypot(dx, dy);
     const visualExtent = body.outerExtent ?? body.radius;
-    const outerOffset = Math.min(dist - 4, visualExtent + 4);
-    if (dist <= body.radius + 5 || outerOffset <= body.radius + 1) continue;
+    const available = dist - (visualExtent + 3);
+    if (dist < 1 || available <= 2) continue;
 
-    const startX = body.x + (dx / dist) * outerOffset;
-    const startY = body.y + (dy / dist) * outerOffset;
+    // Short tick of at most 14px attached to the label anchor pointing toward the body
+    const tickLen = Math.min(MAX_LEADER_TICK_PX, available);
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const startX = p.anchorX;
+    const startY = p.anchorY;
+    const endX = startX + ux * tickLen;
+    const endY = startY + uy * tickLen;
     const isHovered = body.slug === hoveredSlug;
 
     ctx.strokeStyle = isHovered
       ? withAlpha(tokens.phosphorAmber, 0.9)
-      : withAlpha(tokens.parchment, 0.36);
+      : withAlpha(tokens.parchment, 0.42);
     ctx.lineWidth = isHovered ? 1.15 : 0.85;
 
     ctx.beginPath();
     ctx.moveTo(startX, startY);
-    ctx.lineTo(p.anchorX, p.anchorY);
+    ctx.lineTo(endX, endY);
     ctx.stroke();
 
     // Small crisp registration dot at the label anchor
     ctx.fillStyle = isHovered
       ? tokens.phosphorAmber
-      : withAlpha(tokens.textMuted, 0.75);
+      : withAlpha(tokens.textMuted, 0.78);
     ctx.beginPath();
-    ctx.arc(p.anchorX, p.anchorY, isHovered ? 1.8 : 1.3, 0, Math.PI * 2);
+    ctx.arc(startX, startY, isHovered ? 1.7 : 1.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -754,19 +973,6 @@ export function renderObliqueStage(
     posBySlug.set(project.slug, pos);
   }
 
-  // 2. `supersedes` trajectories behind planets so bodies cleanly cap endpoints
-  const trajectoryPairs = resolveTrajectoryPairs(layouts, posBySlug);
-  drawSupersedesTrajectories(
-    ctx,
-    trajectoryPairs,
-    sunX,
-    sunY,
-    tokens,
-    hoveredSlug,
-    monoFont,
-    trajectoryProgress,
-  );
-
   const farBodies = projected
     .filter((entry) => entry.pos.depth < 0)
     .sort((a, b) => a.pos.y - b.pos.y);
@@ -774,6 +980,39 @@ export function renderObliqueStage(
   const nearBodies = projected
     .filter((entry) => entry.pos.depth >= 0)
     .sort((a, b) => a.pos.y - b.pos.y);
+
+  // Back-to-front draw order for pointer reverse traversal and unified label placement
+  const bodies: StageBodyPosition[] = new Array(projected.length);
+  let idx = 0;
+  for (let i = 0; i < farBodies.length; i++) bodies[idx++] = farBodies[i].pos;
+  for (let i = 0; i < nearBodies.length; i++) bodies[idx++] = nearBodies[i].pos;
+
+  // Build initial 0.25x perpendicular trajectories and solve unified label + trajectory collisions
+  const trajectoryPairs = resolveTrajectoryPairs(layouts, posBySlug);
+  const trajectoryCurves: TrajectoryCurveSpec[] = trajectoryPairs.map((pair) =>
+    buildCurveCandidate(pair, sunX, sunY, TRAJECTORY_OFFSET_FACTORS[0]),
+  );
+
+  const placements = floatingLabels
+    ? computeStageLabelPlacements(
+        bodies,
+        labelSizes,
+        width,
+        height,
+        { x: sunX, y: sunY },
+        trajectoryCurves,
+      )
+    : new Map<string, StageLabelPlacement>();
+
+  // 2. `supersedes` trajectories behind planets so bodies cleanly cap endpoints
+  drawSupersedesTrajectories(
+    ctx,
+    trajectoryCurves,
+    tokens,
+    hoveredSlug,
+    monoFont,
+    trajectoryProgress,
+  );
 
   const drawBody = (entry: ProjectedEntry) => {
     const { project, spec } = entry.item;
@@ -819,19 +1058,7 @@ export function renderObliqueStage(
     drawBody(nearBodies[i]);
   }
 
-  // Return in back-to-front draw order so reverse traversal checks frontmost body first
-  const bodies: StageBodyPosition[] = new Array(projected.length);
-  let idx = 0;
-  for (let i = 0; i < farBodies.length; i++) bodies[idx++] = farBodies[i].pos;
-  for (let i = 0; i < nearBodies.length; i++) bodies[idx++] = nearBodies[i].pos;
-
-  // 6. Compute nudged label placements & draw crisp leader ticks (desktop floating mode only)
-  const placements = floatingLabels
-    ? computeStageLabelPlacements(bodies, labelSizes, width, height, {
-        x: sunX,
-        y: sunY,
-      })
-    : new Map<string, StageLabelPlacement>();
+  // 6. Crisp short leader ticks (<= 14px, desktop floating mode only)
   if (floatingLabels) {
     drawLeaderTicks(ctx, bodies, placements, tokens, hoveredSlug);
   }

@@ -32,7 +32,7 @@ export function ProjectsPlate({ projects }: ProjectsPlateProps) {
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
 
   return (
-    <div className="min-h-dvh flex flex-col px-4 pt-20 pb-20 sm:px-6">
+    <div className="min-h-dvh flex flex-col px-4 pt-20 pb-8 sm:px-6">
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col">
         <Plate
           title="PROJECTS"
@@ -62,7 +62,7 @@ export function ProjectsPlate({ projects }: ProjectsPlateProps) {
             </>
           }
           className="flex flex-1 flex-col"
-          contentClassName="relative flex flex-1 flex-col sm:block sm:min-h-[540px]"
+          contentClassName="relative flex flex-1 flex-col sm:block sm:min-h-[380px]"
         >
           <SolarSystem
             projects={projects}
