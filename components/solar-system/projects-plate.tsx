@@ -38,6 +38,7 @@ export function ProjectsPlate({ projects }: ProjectsPlateProps) {
           title="PROJECTS"
           plateNumber="PLATE 02"
           code="SOL-SYS"
+          stageBackdrop="clear"
           scaleBar={
             <ScaleBar projects={projects} hoveredProject={hoveredProject} />
           }

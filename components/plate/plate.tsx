@@ -25,6 +25,8 @@ export interface PlateProps {
   className?: string;
   /** Optional classes applied to the inner plate body container. */
   contentClassName?: string;
+  /** Controls the ~85% --deep-navy scrim behind text blocks ("scrim" default, "clear" for open visual stages). */
+  stageBackdrop?: "scrim" | "clear";
   children: React.ReactNode;
 }
 
@@ -55,29 +57,39 @@ export function Plate({
   as = "section",
   className = "",
   contentClassName = "",
+  stageBackdrop = "scrim",
   children,
 }: PlateProps) {
   const headingId = useId();
   const Container = as;
   const Heading = headingLevel;
   const plateDesignation = [plateNumber, code].filter(Boolean).join(" / ");
+  const isClear = stageBackdrop === "clear";
+  const outerBgClass = isClear ? "bg-transparent" : "bg-navy/85";
+  const headerChromeBgClass = isClear
+    ? "bg-navy/85 -mx-3 -mt-3 px-3 pt-3 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5"
+    : "";
+  const footerChromeBgClass = isClear
+    ? "bg-navy/85 -mx-3 -mb-3 px-3 pb-3 sm:-mx-5 sm:-mb-5 sm:px-5 sm:pb-5"
+    : "";
+  const innerBgClass = "bg-transparent";
 
   return (
     <Container
       aria-labelledby={as === "section" ? headingId : undefined}
-      className={`relative w-full border border-text-muted/25 bg-void/90 p-3 sm:p-5 ${className}`}
+      className={`relative w-full border border-text-muted/25 ${outerBgClass} p-3 sm:p-5 ${className}`}
     >
       {/* Corner registration ticks */}
       {CORNER_MARKS.map((positionClasses) => (
         <span
           key={positionClasses}
           aria-hidden="true"
-          className={`pointer-events-none absolute h-2.5 w-2.5 border-amber/60 ${positionClasses}`}
+          className={`pointer-events-none absolute z-10 h-2.5 w-2.5 border-amber/60 ${positionClasses}`}
         />
       ))}
 
       {/* Top plate header */}
-      <header className="pb-3">
+      <header className={`pb-3 ${headerChromeBgClass}`}>
         {plateDesignation && (
           <div className="mb-2 flex items-center justify-between gap-4">
             <span className="plate-label text-text-muted">{plateDesignation}</span>
@@ -105,14 +117,14 @@ export function Plate({
 
       {/* Main hairline-framed plate interior */}
       <div
-        className={`relative border border-text-muted/25 bg-void/60 ${contentClassName}`}
+        className={`relative border border-text-muted/25 ${innerBgClass} ${contentClassName}`}
       >
         {children}
       </div>
 
       {/* Bottom plate footer */}
       {(footerTitle || footerMeta) && (
-        <footer className="pt-3 flex flex-col gap-2">
+        <footer className={`pt-3 flex flex-col gap-2 ${footerChromeBgClass}`}>
           {footerTitle && (
             <p className="plate-title ps-[var(--tracking-title)] text-center text-xs sm:text-sm leading-snug text-text-primary">
               {footerTitle}
