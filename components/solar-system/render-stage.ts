@@ -16,13 +16,16 @@ import {
   projectObliqueOrbit,
   type PlanetLayout,
 } from "@/lib/planets/layout";
-import { makePlanetSpec, type PlanetSpec } from "@/lib/planets/spec";
+import {
+  computePlanetStageRadius,
+  makePlanetSpec,
+  type PlanetSpec,
+} from "@/lib/planets/spec";
 import { withAlpha, type PlanetTokens } from "@/lib/planets/tokens";
 import type { Project } from "@/lib/schemas";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 const DEFAULT_LAYOUT_MAX_RADIUS = 340;
-const BASE_BODY_RADIUS = 15;
 const HOVER_RETICLE_MULTIPLIER = 1.32;
 const BEZIER_ARC_STEPS = 16;
 
@@ -37,6 +40,8 @@ export interface StageBodyPosition {
   x: number;
   y: number;
   radius: number;
+  /** Outer visual extent (includes rings if present) for clean label clearance. */
+  outerExtent?: number;
   depth: number;
   scale: number;
   alpha: number;
@@ -123,7 +128,6 @@ export function computeStageGeometry(width: number, height: number) {
   );
   const orbitScale = maxFitRadius / DEFAULT_LAYOUT_MAX_RADIUS;
   const bodyScale = Math.max(0.62, Math.min(1.15, Math.min(width, height) / 760));
-  const baseBodyRadius = BASE_BODY_RADIUS * bodyScale;
 
   return {
     sunX,
@@ -131,7 +135,6 @@ export function computeStageGeometry(width: number, height: number) {
     maxFitRadius,
     orbitScale,
     bodyScale,
-    baseBodyRadius,
   };
 }
 
@@ -226,12 +229,21 @@ export function computeStageLabelPlacements(
   labelSizes: ReadonlyMap<string, LabelBoxEstimate> | undefined,
   width: number,
   height: number,
+  sunPos?: { x: number; y: number },
 ): Map<string, StageLabelPlacement> {
   const placements = new Map<string, StageLabelPlacement>();
   if (width <= 0 || height <= 0 || bodies.length === 0) return placements;
 
   const sorted = [...bodies].sort((a, b) => a.y - b.y);
   const placed: PlacedRect[] = [];
+  if (sunPos) {
+    placed.push({
+      left: sunPos.x - 36,
+      right: sunPos.x + 36,
+      top: sunPos.y - 24,
+      bottom: sunPos.y + 30,
+    });
+  }
   const margin = 10;
   const pad = 5;
 
@@ -240,7 +252,8 @@ export function computeStageLabelPlacements(
     const est = labelSizes?.get(body.slug);
     const boxW = est?.width ?? 156;
     const boxH = est?.height ?? 34;
-    const clearance = body.radius * 1.35 + 10;
+    const visualExtent = body.outerExtent ?? body.radius;
+    const clearance = visualExtent * 1.15 + 10;
 
     const rightX = body.x + clearance;
     const leftX = body.x - clearance - boxW;
@@ -299,9 +312,9 @@ export function computeStageLabelPlacements(
     const anchorY = ly + boxH * 0.5;
     let anchorX: number;
     if (body.x <= chosenLx) {
-      anchorX = chosenLx - 2;
+      anchorX = chosenLx - 4;
     } else if (body.x >= chosenLx + boxW) {
-      anchorX = chosenLx + boxW + 2;
+      anchorX = chosenLx + boxW + 4;
     } else {
       anchorX = chosenLx + boxW * 0.5;
     }
@@ -606,8 +619,9 @@ function drawLeaderTicks(
     const dx = p.anchorX - body.x;
     const dy = p.anchorY - body.y;
     const dist = Math.hypot(dx, dy);
-    const outerOffset = body.radius + 3;
-    if (dist <= outerOffset + 2) continue;
+    const visualExtent = body.outerExtent ?? body.radius;
+    const outerOffset = Math.min(dist - 4, visualExtent + 4);
+    if (dist <= body.radius + 5 || outerOffset <= body.radius + 1) continue;
 
     const startX = body.x + (dx / dist) * outerOffset;
     const startY = body.y + (dy / dist) * outerOffset;
@@ -672,7 +686,7 @@ export function renderObliqueStage(
 
   ctx.clearRect(0, 0, width, height);
 
-  const { sunX, sunY, orbitScale, bodyScale, baseBodyRadius } =
+  const { sunX, sunY, orbitScale, bodyScale } =
     computeStageGeometry(width, height);
   const tiltRad = (DEFAULT_ORBIT_TILT_DEG * Math.PI) / 180;
 
@@ -714,23 +728,22 @@ export function renderObliqueStage(
 
   for (let i = 0; i < layouts.length; i++) {
     const item = layouts[i];
-    const { project, layout } = item;
+    const { project, spec, layout } = item;
     const angle = angles?.get(project.slug) ?? layout.restAngle;
     const scaledOrbitRadius = layout.radius * orbitScale;
     const pt = projectObliqueOrbit(scaledOrbitRadius, angle);
     const x = sunX + pt.x;
     const y = sunY + pt.y;
-    const radius =
-      baseBodyRadius *
-      (project.scale ?? 1) *
-      (project.featured ? 1.18 : 1) *
-      pt.scale;
+    const preDepthRadius = computePlanetStageRadius(spec, project, width);
+    const radius = preDepthRadius * pt.scale;
+    const outerExtent = spec.ring ? radius * spec.ring.outerRadius : radius;
 
     const pos: StageBodyPosition = {
       slug: project.slug,
       x,
       y,
       radius,
+      outerExtent,
       depth: pt.depth,
       scale: pt.scale,
       alpha: pt.alpha,
@@ -814,7 +827,10 @@ export function renderObliqueStage(
 
   // 6. Compute nudged label placements & draw crisp leader ticks (desktop floating mode only)
   const placements = floatingLabels
-    ? computeStageLabelPlacements(bodies, labelSizes, width, height)
+    ? computeStageLabelPlacements(bodies, labelSizes, width, height, {
+        x: sunX,
+        y: sunY,
+      })
     : new Map<string, StageLabelPlacement>();
   if (floatingLabels) {
     drawLeaderTicks(ctx, bodies, placements, tokens, hoveredSlug);

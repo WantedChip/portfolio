@@ -32,7 +32,6 @@ import Link from "next/link";
 import { formatCatalogMonthYear } from "@/lib/planets/layout";
 import { readTokens, type PlanetTokens } from "@/lib/planets/tokens";
 import type { Project } from "@/lib/schemas";
-import { LifecycleBadge } from "./lifecycle-badge";
 import {
   buildStageLayouts,
   measureLabelSizes,
@@ -220,25 +219,28 @@ export function SolarSystemScene({
                   onMouseLeave={() => onHoverChange?.(null)}
                   onFocus={() => onHoverChange?.(project.slug)}
                   onBlur={() => onHoverChange?.(null)}
-                  className={`pointer-events-auto flex w-full items-center gap-2 border px-2.5 py-2 font-mono text-[11px] leading-tight whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-1 sm:inline-flex sm:w-auto sm:px-2 sm:py-1 ${
-                    isHovered
-                      ? "border-amber/80 bg-navy/95 text-text-primary"
-                      : "border-text-muted/25 bg-navy/85 text-text-primary hover:border-amber/60"
+                  className={`pointer-events-auto inline-flex flex-col gap-0.5 py-1.5 sm:py-0.5 px-1 font-mono text-[11px] leading-tight whitespace-nowrap transition-opacity duration-150 focus:outline-none focus-visible:ring-1 ${
+                    isHovered ? "opacity-100" : "opacity-95 hover:opacity-100"
                   }`}
                   style={
                     {
                       "--tw-ring-color": "var(--phosphor-amber)",
+                      textShadow:
+                        "0 0 6px var(--void-black), 0 0 3px var(--void-black), 0 1px 2px var(--void-black)",
                     } as React.CSSProperties
                   }
                 >
-                  <LifecycleBadge stage={project.lifecycleStage} compact />
-                  <span className="flex flex-col gap-0.5">
-                    <span className="tracking-[var(--tracking-label)] text-amber">
-                      {project.catalogNumber} · {monYy}
-                    </span>
-                    <span className="tracking-[var(--tracking-label)] text-text-primary">
-                      {project.title}
-                    </span>
+                  <span className="tracking-[var(--tracking-label)] text-amber">
+                    {project.catalogNumber} · {monYy}
+                  </span>
+                  <span
+                    className={`tracking-[var(--tracking-label)] transition-colors duration-150 ${
+                      isHovered
+                        ? "text-amber underline decoration-amber/60 underline-offset-2"
+                        : "text-text-primary"
+                    }`}
+                  >
+                    {project.title}
                   </span>
                 </Link>
               </li>

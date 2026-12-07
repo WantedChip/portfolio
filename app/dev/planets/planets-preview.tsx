@@ -6,7 +6,11 @@ import { Plate } from "@/components/plate/plate";
 import { drawPlanet2D, readTokens, type PlanetTokens } from "@/lib/planets/draw2d";
 import { layoutProject, projectObliqueOrbit } from "@/lib/planets/layout";
 import { withAlpha } from "@/lib/planets/tokens";
-import { makePlanetSpec, type PlanetSpec } from "@/lib/planets/spec";
+import {
+  computePlanetStageRadius,
+  makePlanetSpec,
+  type PlanetSpec,
+} from "@/lib/planets/spec";
 import type { LifecycleStage, PlanetKind } from "@/lib/schemas";
 
 const STAGES: readonly LifecycleStage[] = [
@@ -67,6 +71,7 @@ const TRAJECTORY_PAIR_PROJECTS = [
     catalogNumber: "SOL-001",
     startDate: "2026-01-01",
     lifecycleStage: "active" as const,
+    featured: true,
   },
 ];
 
@@ -157,6 +162,8 @@ function PlanetMatrixRow({
         <div className="plate-label text-text-muted flex flex-wrap gap-x-2.5 gap-y-0.5">
           <span>{spec.kind}</span>
           <span>·</span>
+          <span>{computePlanetStageRadius(spec, fixture, 1440).toFixed(1)}px</span>
+          <span>·</span>
           <span>{spec.palette.name}</span>
           <span>·</span>
           <span>{spec.bands.length}B</span>
@@ -173,6 +180,119 @@ function PlanetMatrixRow({
           ref={canvasRef}
           className="block w-[560px] h-[96px] mx-auto"
           aria-label={`${fixture.label} across five lifecycle stages`}
+        />
+      </div>
+    </div>
+  );
+}
+
+const SIZE_SPREAD_FIXTURES: readonly SeedFixture[] = [
+  { slug: "meridian-core", label: "Rocky (9–12)", planetKind: "rocky" },
+  { slug: "europa-drill", label: "Ice (11–14)", planetKind: "ice" },
+  { slug: "cassini-arc", label: "Ringed (18–23)", planetKind: "ringed" },
+  { slug: "voyager-relay", label: "Gas (20–26)", planetKind: "gas" },
+  { slug: "sovereign", label: "Featured (×1.25)", featured: true },
+];
+
+function SizeSpreadPreview({
+  sunAngleRad,
+  time,
+}: {
+  sunAngleRad: number;
+  time: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const tokensRef = useRef<PlanetTokens | null>(null);
+
+  const items = useMemo(
+    () =>
+      SIZE_SPREAD_FIXTURES.map((fixture) => {
+        const spec = makePlanetSpec(fixture);
+        const radius = computePlanetStageRadius(spec, fixture, 1440);
+        return { fixture, spec, radius };
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (!tokensRef.current) {
+      tokensRef.current = readTokens(canvas);
+    }
+    const tokens = tokensRef.current;
+
+    const width = 760;
+    const height = 148;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+    }
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const colW = width / items.length;
+    const cy = 62;
+
+    items.forEach(({ fixture, spec, radius }, idx) => {
+      const cx = colW * (idx + 0.5);
+
+      if (idx > 0) {
+        ctx.save();
+        ctx.strokeStyle = withAlpha(tokens.textMuted, 0.14);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(colW * idx, 10);
+        ctx.lineTo(colW * idx, height - 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawPlanet2D(ctx, {
+        spec,
+        stage: "active",
+        x: cx,
+        y: cy,
+        radius,
+        sunAngle: sunAngleRad,
+        time,
+        featured: Boolean(fixture.featured),
+        dpr,
+        tokens,
+      });
+
+      ctx.save();
+      ctx.font = "11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = tokens.phosphorAmber;
+      ctx.fillText(`${spec.kind.toUpperCase()} · ${radius.toFixed(1)}px`, cx, height - 26);
+      ctx.fillStyle = tokens.textMuted;
+      ctx.fillText(fixture.label, cx, height - 10);
+      ctx.restore();
+    });
+  }, [items, sunAngleRad, time]);
+
+  return (
+    <div className="p-4 border-b border-text-muted/25 bg-navy/25">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="plate-label text-amber">
+          SIZE SPREAD · 1440PX STAGE SCALE (PRE-DEPTH)
+        </span>
+        <span className="plate-label text-text-muted">
+          ROCKY 9–12 | ICE 11–14 | RINGED 18–23 | GAS 20–26 | FEATURED ×1.25
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <canvas
+          ref={canvasRef}
+          className="block w-[760px] h-[148px] mx-auto"
+          aria-label="Planet size spread comparison across rocky, ice, ringed, gas, and featured classes"
         />
       </div>
     </div>
@@ -316,7 +436,7 @@ function TrajectoryTestPreview({ time }: TrajectoryTestPreviewProps) {
         stage: predecessor.lifecycleStage,
         x: px,
         y: py,
-        r: 14 * predPt.scale,
+        r: computePlanetStageRadius(predSpec, { featured: false }, 1440) * predPt.scale,
         alpha: predPt.alpha,
         depth: predPt.depth,
         featured: false,
@@ -327,7 +447,7 @@ function TrajectoryTestPreview({ time }: TrajectoryTestPreviewProps) {
         stage: successor.lifecycleStage,
         x: sx,
         y: sy,
-        r: 18 * succPt.scale,
+        r: computePlanetStageRadius(succSpec, { featured: true }, 1440) * succPt.scale,
         alpha: succPt.alpha,
         depth: succPt.depth,
         featured: true,
@@ -487,6 +607,9 @@ export function PlanetsPreview() {
               </button>
             </div>
           </div>
+
+          {/* Size spread row at 1440px reference scale */}
+          <SizeSpreadPreview sunAngleRad={sunAngleRad} time={effectiveTime} />
 
           {/* Live supersedes trajectory pair */}
           <TrajectoryTestPreview time={effectiveTime} />

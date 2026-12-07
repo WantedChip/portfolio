@@ -73,6 +73,8 @@ export interface PlanetSpec {
   /** Effective seed string (`project.seed || project.slug`). */
   seedKey: string;
   kind: PlanetKind;
+  /** Deterministic base radius (px) at a 1440px-wide stage before scale/featured/depth. */
+  baseRadius1440: number;
   palette: PlanetPalette;
   bands: PlanetBand[];
   bandNoise: PlanetBandNoise;
@@ -94,6 +96,18 @@ const KIND_WEIGHTS: ReadonlyArray<{ kind: PlanetKind; weight: number }> = [
   { kind: "ice", weight: 15 },
 ];
 
+const KIND_RADIUS_RANGE_1440: Record<PlanetKind, readonly [number, number]> = {
+  rocky: [9, 12],
+  ice: [11, 14],
+  ringed: [18, 23],
+  gas: [20, 26],
+};
+
+const REFERENCE_STAGE_WIDTH = 1440;
+const MIN_STAGE_BASE_RADIUS = 7;
+const MAX_STAGE_WIDTH_RATIO = 0.035;
+const MAX_DEPTH_SCALE = 1.18;
+
 function pickWeightedKind(rng: () => number): PlanetKind {
   const total = KIND_WEIGHTS.reduce((sum, entry) => sum + entry.weight, 0);
   let cursor = rng() * total;
@@ -104,20 +118,71 @@ function pickWeightedKind(rng: () => number): PlanetKind {
   return "gas";
 }
 
+function pickFeaturedKind(rng: () => number): PlanetKind {
+  return rng() < 0.5 ? "gas" : "ringed";
+}
+
 function range(rng: () => number, min: number, max: number): number {
   return min + rng() * (max - min);
 }
 
 /**
+ * Computes a project's pre-depth orbital radius at `stageWidth` using only the
+ * project's own fields (`baseRadius1440`, `scale`, `featured`), scaled linearly
+ * with stage width (minimum 7px) and capped so even at max depth (1.18×) the
+ * largest body never exceeds ~3.5% of `stageWidth`.
+ */
+export function computePlanetStageRadius(
+  spec: Pick<PlanetSpec, "baseRadius1440">,
+  project: Partial<Pick<Project, "scale" | "featured">>,
+  stageWidth: number,
+): number {
+  const safeWidth = Math.max(1, stageWidth);
+  const linearBase = Math.max(
+    MIN_STAGE_BASE_RADIUS,
+    spec.baseRadius1440 * (safeWidth / REFERENCE_STAGE_WIDTH),
+  );
+
+  const rawScale = project.scale ?? 1;
+  const clampedScale =
+    typeof rawScale === "number" && Number.isFinite(rawScale)
+      ? Math.max(0.6, Math.min(1.6, rawScale))
+      : 1;
+  const featuredMultiplier = project.featured ? 1.25 : 1;
+
+  const maxPreDepth = Math.max(
+    MIN_STAGE_BASE_RADIUS,
+    (safeWidth * MAX_STAGE_WIDTH_RATIO) / MAX_DEPTH_SCALE,
+  );
+
+  return Math.min(maxPreDepth, linearBase * clampedScale * featuredMultiplier);
+}
+
+/**
  * Deterministically derives a full procedural PlanetSpec from a Project (or slug/seed input).
  * Uses `project.seed || project.slug` as the seed key (Phase 14 D5).
+ * Featured projects force `kind` to `"gas"` or `"ringed"` (seeded choice) unless
+ * already explicitly set to `"gas"` or `"ringed"`.
  */
 export function makePlanetSpec(project: PlanetSpecInput): PlanetSpec {
   const rawSeed = project.seed?.trim();
   const seedKey = rawSeed && rawSeed.length > 0 ? rawSeed : project.slug;
   const rng = createSeededRng(seedKey);
 
-  const kind = project.planetKind ?? pickWeightedKind(rng);
+  let kind: PlanetKind;
+  if (project.featured) {
+    kind =
+      project.planetKind === "gas" || project.planetKind === "ringed"
+        ? project.planetKind
+        : pickFeaturedKind(rng);
+  } else {
+    kind = project.planetKind ?? pickWeightedKind(rng);
+  }
+
+  const radiusRng = createSeededRng(`${seedKey}:radius1440`);
+  const [minR, maxR] = KIND_RADIUS_RANGE_1440[kind];
+  const baseRadius1440 = range(radiusRng, minR, maxR);
+
   const palette = pickPlanetPalette(rng, kind);
 
   // 5–11 bands (strictly <= MAX_BANDS for Phase 15 GLSL uniform arrays)
@@ -217,6 +282,7 @@ export function makePlanetSpec(project: PlanetSpecInput): PlanetSpec {
   return {
     seedKey,
     kind,
+    baseRadius1440,
     palette,
     bands,
     bandNoise,
